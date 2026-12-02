@@ -1,0 +1,35 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+  flex-shrink: 0;
+  padding: 16px;
+  background-color: #FFFFFF;
+  border: 1px solid #D3DEDC;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  color: #1B2B2A;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+  background-color: #D7EEEA;
+  color: #0B5D56;
+}
+
+.sidebar svg {
+  width: 20px;
+}
