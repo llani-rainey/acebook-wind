@@ -10,7 +10,7 @@ export function FeedPage() {
   const [posts, setPosts] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
+  function fetchPosts() {                      
     const token = localStorage.getItem("token");
     if (!token) {
       navigate("/login");
@@ -26,12 +26,16 @@ export function FeedPage() {
         console.error(err);
         navigate("/login");
       });
-  }, [navigate]);
+  }
+
+  useEffect(() => {
+    fetchPosts();                               
+  }, []);
 
   return (
     <>
       <h2>Posts</h2>
-      <CreatePost />
+      <CreatePost onPostCreated={fetchPosts} /> 
       <div className="feed" role="feed">
         {posts.map((post) => (
           <Post post={post} key={post._id} />

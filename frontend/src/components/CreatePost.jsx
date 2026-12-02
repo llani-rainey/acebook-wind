@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { createPost } from "../services/posts";
 
-function CreatePost() {
+function CreatePost(props) {
   const [message, setMessage] = useState("");
 
   async function handleSubmit(event) {
-    event.preventDefault();                  
+    event.preventDefault();
     const token = localStorage.getItem("token");
-    await createPost(token, message)
-    setMessage("");                          
-  }
+    await createPost(token, message);
+    setMessage("");
+    props.onPostCreated();
+  }                          
 
-  return (
+  return (                   
     <form onSubmit={handleSubmit}>
       <textarea
         value={message}
@@ -21,6 +22,6 @@ function CreatePost() {
       <button type="submit">Post</button>
     </form>
   );
-}
+}                            
 
 export default CreatePost;
