@@ -4,12 +4,13 @@ import { useNavigate } from "react-router";
 import { getPosts } from "../../services/posts";
 import Post from "../../components/Post";
 import LogoutButton from "../../components/LogoutButton";
+import CreatePost from "../../components/CreatePost";
 
-export function FeedPage() {
+export function PostsPage() {
   const [posts, setPosts] = useState([]);
   const navigate = useNavigate();
 
-  useEffect(() => {
+  function fetchPosts() {                      
     const token = localStorage.getItem("token");
     if (!token) {
       navigate("/login");
@@ -25,12 +26,17 @@ export function FeedPage() {
         console.error(err);
         navigate("/login");
       });
-  }, [navigate]);
+  }
+
+  useEffect(() => {
+    fetchPosts();                               
+  }, []);
 
   return (
     <>
       <h2>Posts</h2>
-      <div className="feed" role="feed">
+      <CreatePost onPostCreated={fetchPosts} /> 
+      <div className="posts" role="feed">
         {posts.map((post) => (
           <Post post={post} key={post._id} />
         ))}

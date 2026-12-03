@@ -2,13 +2,15 @@ const app = require("../../app");
 const supertest = require("supertest");
 require("../mongodb_helper");
 const User = require("../../models/user");
+const argon2 = require("argon2");
 
 describe("/tokens", () => {
   beforeAll(async () => {
+    const hashedPassword = await argon2.hash("12345678")
     const user = new User({
       email: "auth-test@test.com",
-      password: "12345678",
-      username: "authtest"
+      username: "authtest",
+      password: hashedPassword,
     });
 
     // We need to use `await` so that the "beforeAll" setup function waits for

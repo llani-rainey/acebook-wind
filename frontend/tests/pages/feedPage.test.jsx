@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
-import { FeedPage } from "../../src/pages/Feed/FeedPage";
+import { PostsPage } from "../../src/pages/Posts/PostsPage";
 import { getPosts } from "../../src/services/posts";
 import { useNavigate } from "react-router";
 
@@ -18,7 +18,7 @@ vi.mock("react-router", () => {
   return { useNavigate: useNavigateMock };
 });
 
-describe("Feed Page", () => {
+describe("Posts Page", () => {
   beforeEach(() => {
     window.localStorage.removeItem("token");
   });
@@ -30,14 +30,14 @@ describe("Feed Page", () => {
 
     getPosts.mockResolvedValue({ posts: mockPosts, token: "newToken" });
 
-    render(<FeedPage />);
+    render(<PostsPage />);
 
     const post = await screen.findByRole("article");
     expect(post.textContent).toEqual("Test Post 1");
   });
 
   test("It navigates to login if no token is present", async () => {
-    render(<FeedPage />);
+    render(<PostsPage />);
     const navigateMock = useNavigate();
     expect(navigateMock).toHaveBeenCalledWith("/login");
   });
