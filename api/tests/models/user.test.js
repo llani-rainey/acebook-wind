@@ -31,6 +31,7 @@ describe("User model", () => {
     const user = new User({
       email: "someone@example.com",
       password: "password",
+      username: "Bob123"
     });
 
     await user.save();
@@ -38,5 +39,27 @@ describe("User model", () => {
 
     expect(users[0].email).toEqual("someone@example.com");
     expect(users[0].password).toEqual("password");
+    expect(users[0].username).toBe('bob123')
+  });
+
+  it("rejects an invalid email", async () => {
+    const user = new User({
+        email: "someoneexample.com",
+      password: "password",
+      username: "Bob123"
+    });
+
+    const savePromise = user.save();  
+    await expect(savePromise).rejects.toThrow("someoneexample.com is not a valid email address");
+  });
+
+  it("uses the default profile image", () => {
+    const user = new User({
+      email: "someone@example.com",
+      password: "password",
+      username: "bob123",
+    });
+
+    expect(user.profileImage).toBe("/images/fanStock.jpg");
   });
 });
