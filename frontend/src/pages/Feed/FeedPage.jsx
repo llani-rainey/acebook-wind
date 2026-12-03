@@ -35,7 +35,6 @@ export function FeedPage() {
 					<Post post={post} key={post._id} />
 				))}
 			</div>
-			<LogoutButton />
 		</>
 	);
 }

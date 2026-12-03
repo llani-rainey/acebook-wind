@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 
 import "./App.css";
+import { AuthProvider } from "./context/AuthContext";
 import { HomePage } from "./pages/Home/HomePage";
 import { LoginPage } from "./pages/Login/LoginPage";
 import { SignupPage } from "./pages/Signup/SignupPage";
@@ -53,9 +54,9 @@ const router = createBrowserRouter([
 
 function App() {
 	return (
-		<>
+		<AuthProvider>
 			<RouterProvider router={router} />
-		</>
+		</AuthProvider>
 	);
 }
 
