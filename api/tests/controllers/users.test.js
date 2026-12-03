@@ -10,11 +10,11 @@ describe("/users", () => {
     await User.deleteMany({});
   });
 
-  describe("POST, when email and password are provided", () => {
+  describe("POST, when email, username and password are provided", () => {
     test("the response code is 201", async () => {
       const response = await request(app)
         .post("/users")
-        .send({ email: "poppy@email.com", password: "1234" });
+        .send({ email: "poppy@email.com", password: "1234", username: "shrimponthebarbie" });
 
       expect(response.statusCode).toBe(201);
     });
@@ -22,11 +22,10 @@ describe("/users", () => {
     test("a user is created", async () => {
       await request(app)
         .post("/users")
-        .send({ email: "scarconstt@email.com", password: "1234" });
+        .send({ email: "scarconstt@email.com", password: "1234", username: "crikeymate" });
 
-      const users = await User.find();
-      const newUser = users[users.length - 1];
-      expect(newUser.email).toEqual("scarconstt@email.com");
+      const newUser = await User.findOne({ email: "scarconstt@email.com" });
+      expect(newUser.username).toBe("crikeymate");
     });
   });
 
@@ -34,13 +33,13 @@ describe("/users", () => {
     test("response code is 400", async () => {
       const response = await request(app)
         .post("/users")
-        .send({ email: "skye@email.com" });
+        .send({ email: "skye@email.com", username: "Bobbie" });
 
       expect(response.statusCode).toBe(400);
     });
 
     test("does not create a user", async () => {
-      await request(app).post("/users").send({ email: "skye@email.com" });
+      await request(app).post("/users").send({ email: "skye@email.com", username: "skye" });
 
       const users = await User.find();
       expect(users.length).toEqual(0);
@@ -51,16 +50,31 @@ describe("/users", () => {
     test("response code is 400", async () => {
       const response = await request(app)
         .post("/users")
-        .send({ password: "1234" });
+        .send({ username: "Bobbie", password: "1234" });
 
       expect(response.statusCode).toBe(400);
     });
 
     test("does not create a user", async () => {
-      await request(app).post("/users").send({ password: "1234" });
+      await request(app).post("/users").send({ username: "treeman", password: "1234" });
 
       const users = await User.find();
       expect(users.length).toEqual(0);
+    });
+  });
+  describe("POST, when username is missing", () => {
+    test("response code is 400", async () => {
+        const response = await request(app)
+        .post("/users")
+        .send({ password: "1234", email: "bob@example.com"});
+
+        expect(response.statusCode).toBe(400);
+    });
+    test("does not create a user", async () => {
+        await request(app).post("/users").send({ password: "1234", email: "bob@example.com" });
+
+        const users = await User.find();
+        expect(users.length).toEqual(0);
     });
   });
 });
