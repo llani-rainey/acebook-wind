@@ -2,6 +2,7 @@ const request = require("supertest");
 
 const app = require("../../app");
 const User = require("../../models/user");
+const argon2 = require("argon2");
 
 require("../mongodb_helper");
 
@@ -27,6 +28,18 @@ describe("/users", () => {
       const users = await User.find();
       const newUser = users[users.length - 1];
       expect(newUser.email).toEqual("scarconstt@email.com");
+    });
+
+    test("the passwords are stored as a hash", async () => {
+      await request(app)
+        .post("/users")
+        .send({ email: "hashed@email.com", password: "1234"});
+
+      const users = await User.find();
+      const user = users[users.length - 1];
+
+      const result = await argon2.verify(user.password, "1234");
+      expect(result).toBe(true)
     });
   });
 

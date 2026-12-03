@@ -1,11 +1,17 @@
 const User = require("../models/user");
+const argon2 = require("argon2");
 
 async function create(req, res) {
   const email = req.body.email;
   const password = req.body.password;
 
+  if (!email || !password) {
+    return res.status(400).json({ message: "Something went wrong" });
+  }
+
   try {
-    const user = new User({ email, password });
+    const hashedPassword = await argon2.hash(password);
+    const user = new User({ email, password: hashedPassword });
     await user.save();
     console.log("User created, id:", user._id.toString());
     res.status(201).json({ message: "OK" });
