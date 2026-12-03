@@ -6,7 +6,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { HomePage } from "./pages/Home/HomePage";
 import { LoginPage } from "./pages/Login/LoginPage";
 import { SignupPage } from "./pages/Signup/SignupPage";
-import { FeedPage } from "./pages/Feed/FeedPage";
+import { PostsPage } from "./pages/Posts/PostsPage";
 import { FriendsPage } from "./pages/Friends/FriendsPage";
 import { ProfilePage } from "./pages/Profile/ProfilePage";
 import { NewsPage } from "./pages/News/NewsPage";
@@ -32,7 +32,7 @@ const router = createBrowserRouter([
 				children: [
 					{
 						path: "/posts",
-						element: <FeedPage />, // is this confusing? should we change to PostsPage?
+						element: <PostsPage />, // is this confusing? should we change to PostsPage?
 					},
 					{
 						path: "/friends",

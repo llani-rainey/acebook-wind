@@ -1,7 +1,7 @@
 import createFetchMock from "vitest-fetch-mock";
 import { describe, expect, vi } from "vitest";
 
-import { getPosts } from "../../src/services/posts";
+import { getPosts, createPost } from "../../src/services/posts";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -43,6 +43,41 @@ describe("posts service", () => {
       // Check that an error was thrown, and that it has the right message
       expect(error).toBeDefined();
       expect(error.message).toEqual("Unable to fetch posts");
+    });
+  });
+
+  describe("createPost", () => {
+    test("sends a POST request with the token and message", async () => {
+      fetch.mockResponseOnce(JSON.stringify({ message: "Post created", token: "newToken" }), {
+        status: 201,
+      });
+
+      await createPost("testToken", "my new post");
+
+      // This is an array of the arguments that were last passed to fetch
+      const fetchArguments = fetch.mock.lastCall;
+      const options = fetchArguments[1];
+
+      expect(options.method).toEqual("POST");
+      expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+      expect(JSON.parse(options.body)).toEqual({ message: "my new post" });
+    });
+
+    test("rejects with an error if the status is not 201", async () => {
+      fetch.mockResponseOnce(JSON.stringify({ message: "Something went wrong" }), {
+        status: 400,
+      });
+
+      let error;
+      try {
+        await createPost("testToken", "my new post");
+      } catch (err) {
+        error = err;
+      }
+
+      // Check that an error was thrown, and that it has the right message
+      expect(error).toBeDefined();
+      expect(error.message).toEqual("Unable to create post");
     });
   });
 });
