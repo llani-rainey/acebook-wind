@@ -10,50 +10,53 @@ import { FriendsPage } from "./pages/Friends/FriendsPage";
 import { ProfilePage } from "./pages/Profile/ProfilePage";
 import { NewsPage } from "./pages/News/NewsPage";
 import { MainLayout } from "./layouts/MainLayout";
+import { RootLayout } from "./layouts/RootLayout";
 
 // docs: https://reactrouter.com/start/data/routing
 const router = createBrowserRouter([
-  {
-    path: "/",
-    element: <HomePage />,
-  },
-  {
-    path: "/login",
-    element: <LoginPage />,
-  },
-  {
-    path: "/signup",
-    element: <SignupPage />,
-  },
-  {
-    element: <MainLayout />,
-    children: [
-      {
-        path: "/posts",
-        element: <FeedPage />, // is this confusing? should we change to PostsPage?
-      },
-      {
-        path: "/friends",
-        element: <FriendsPage />,
-      },
-      {
-        path: "/profile",
-        element: <ProfilePage />,
-      },
-      {
-        path: "/news",
-        element: <NewsPage />,
-      },
-    ],
-  },
+	{
+		element: <RootLayout />,
+		children: [
+			{ path: "/", element: <HomePage /> },
+			{
+				path: "/login",
+				element: <LoginPage />,
+			},
+			{
+				path: "/signup",
+				element: <SignupPage />,
+			},
+			{
+				element: <MainLayout />,
+				children: [
+					{
+						path: "/posts",
+						element: <FeedPage />, // is this confusing? should we change to PostsPage?
+					},
+					{
+						path: "/friends",
+						element: <FriendsPage />,
+					},
+					{
+						path: "/profile",
+						element: <ProfilePage />,
+					},
+					{
+						path: "/news",
+						element: <NewsPage />,
+					},
+				],
+			},
+		],
+	},
 ]);
 
 function App() {
-  return (
-    <>
-      <RouterProvider router={router} />
-    </>
-  );
+	return (
+		<>
+			<RouterProvider router={router} />
+		</>
+	);
 }
 
 export default App;
