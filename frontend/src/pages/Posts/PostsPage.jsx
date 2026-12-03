@@ -6,7 +6,7 @@ import Post from "../../components/Post";
 import LogoutButton from "../../components/LogoutButton";
 import CreatePost from "../../components/CreatePost";
 
-export function FeedPage() {
+export function PostsPage() {
   const [posts, setPosts] = useState([]);
   const navigate = useNavigate();
 
@@ -36,7 +36,7 @@ export function FeedPage() {
     <>
       <h2>Posts</h2>
       <CreatePost onPostCreated={fetchPosts} /> 
-      <div className="feed" role="feed">
+      <div className="posts" role="feed">
         {posts.map((post) => (
           <Post post={post} key={post._id} />
         ))}

@@ -35,7 +35,7 @@ route.
 ### Pages
 
 Pages represent individual views of our application. Such as the login page or
-the feed page. They are built up of smaller components, and may interact with
+the posts page. They are built up of smaller components, and may interact with
 the backend through services.
 
 ### Components
