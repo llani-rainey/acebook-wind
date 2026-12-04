@@ -30,6 +30,7 @@ describe("/posts", () => {
     const user = new User({
       email: "post-test@test.com",
       password: "12345678",
+      username: "posttest"
     });
     await user.save();
     await Post.deleteMany({});
