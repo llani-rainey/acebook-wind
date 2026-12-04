@@ -60,7 +60,10 @@ describe("posts service", () => {
 
       expect(options.method).toEqual("POST");
       expect(options.headers["Authorization"]).toEqual("Bearer testToken");
-      expect(JSON.parse(options.body)).toEqual({ message: "my new post" });
+      expect(options.method).toEqual("POST");
+      expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+      expect(options.body).toBeInstanceOf(FormData);
+      expect(options.body.get("message")).toEqual("my new post");
     });
 
     test("rejects with an error if the status is not 201", async () => {

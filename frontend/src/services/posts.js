@@ -19,18 +19,20 @@ export async function getPosts(token) {
   return data;
 }
 
-export async function createPost(token, message) {
-  const payload = {
-    message: message
-  };
+export async function createPost(token, message, image) {
+  const formData = new FormData();
+  formData.append("message", message);
+  if (image) {
+    formData.append("image", image);
+  }
+
 
   const requestOptions = {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify(payload),
+    body: formData,
   };
 
   const response = await fetch(`${BACKEND_URL}/posts`, requestOptions);
