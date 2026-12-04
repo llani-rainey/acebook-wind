@@ -4,9 +4,11 @@ import { useNavigate } from "react-router";
 import { getPosts } from "../../services/posts";
 import Post from "../../components/Post";
 import CreatePost from "../../components/CreatePost";
+import SearchBar from "../../components/SearchBar";
 
 export function PostsPage() {
 	const [posts, setPosts] = useState([]);
+	const [search, setSearch] = useState("");
 	const navigate = useNavigate();
 
 	function fetchPosts() {
@@ -31,12 +33,17 @@ export function PostsPage() {
 		fetchPosts();
 	}, []);
 
+	const visiblePosts = posts.filter((post) =>
+		post.message.toLowerCase().includes(search.toLowerCase())
+	);
+
 	return (
 		<>
 			<h2>Posts</h2>
 			<CreatePost onPostCreated={fetchPosts} />
+			<SearchBar value={search} onChange={setSearch} />
 			<div className="posts" role="feed">
-				{posts.map((post) => (
+				{visiblePosts.map((post) => (
 					<Post post={post} key={post._id} />
 				))}
 			</div>
