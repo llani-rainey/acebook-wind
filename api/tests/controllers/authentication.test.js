@@ -2,13 +2,14 @@ const app = require("../../app");
 const supertest = require("supertest");
 require("../mongodb_helper");
 const User = require("../../models/user");
-const argon2 = require("argon2")
+const argon2 = require("argon2");
 
 describe("/tokens", () => {
   beforeAll(async () => {
     const hashedPassword = await argon2.hash("12345678")
     const user = new User({
       email: "auth-test@test.com",
+      username: "authtest",
       password: hashedPassword,
     });
 
