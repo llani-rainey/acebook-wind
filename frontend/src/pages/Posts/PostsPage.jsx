@@ -34,7 +34,7 @@ export function PostsPage() {
 	}, []);
 
 	const visiblePosts = posts.filter((post) =>
-		post.message.toLowerCase().includes(search.toLowerCase())
+		(post.message || "").toLowerCase().includes(search.toLowerCase())
 	);
 
 	return (

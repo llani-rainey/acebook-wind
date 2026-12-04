@@ -26,7 +26,6 @@
   white-space: pre-wrap; 
 }
 
-/* Remove bottom margin if there is no image below the text */
 .post-message:last-child {
   margin-bottom: 0;
 }
@@ -41,5 +40,5 @@
   display: block;
   width: 100%;
   max-height: 450px;
-  object-fit: cover; /* Prevents weirdly tall images from breaking the layout */
+  object-fit: contain; 
 }

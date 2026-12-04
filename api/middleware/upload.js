@@ -31,9 +31,10 @@ async function validateAndSaveImage(req, res, next) {
 
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     const safeFilename = `${uniqueSuffix}.${detectedType.ext}`;
-    const uploadPath = path.join(__dirname, "..", "uploads", safeFilename);
+    const uploadsDir = path.join(process.cwd(), "uploads");
 
-    await fs.writeFile(uploadPath, req.file.buffer);
+    await fs.mkdir(uploadsDir, { recursive: true });
+    await fs.writeFile(path.join(uploadsDir, safeFilename), req.file.buffer);
 
     req.file.filename = safeFilename;
     next();
