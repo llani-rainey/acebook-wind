@@ -1,4 +1,4 @@
-button {
+.logout-button {
 	background: none;
 	color: inherit;
 	border: none;
@@ -9,6 +9,6 @@ button {
 	color: var(--color-surface);
 }
 
-button:hover {
+.logout-button:hover {
 	color: var(--color-primary-tint);
 }

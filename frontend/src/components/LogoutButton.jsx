@@ -14,7 +14,7 @@ function LogoutButton() {
 	}
 
 	return (
-		<button onClick={logOut} aria-label="Log out">
+		<button className="logout-button" onClick={logOut} aria-label="Log out">
 			<FontAwesomeIcon icon={faArrowRightFromBracket} size="2x" />
 		</button>
 	);
