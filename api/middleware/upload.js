@@ -1,25 +1,46 @@
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs/promises");
+const FileType = require("file-type");
 
-const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const ALLOWED_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: "uploads/",
-    filename: (req, file, callback) => {
-      callback(null, `${Date.now()}-${file.originalname}`);
-    },
-  }),
-  fileFilter: (req, file, cb) => {
-    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error("Invalid file type. Only JPEG, PNG, WebP, and GIF are allowed."), false);
-    }
-  },
-  limits: {
-    fileSize: 5 * 1024 * 1024,
-  },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
 });
 
-module.exports = upload;
+async function validateAndSaveImage(req, res, next) {
+  if (!req.file) {
+    return next();
+  }
+
+  try {
+    const detectedType = await FileType.fromBuffer(req.file.buffer);
+
+    if (!detectedType || !ALLOWED_TYPES.has(detectedType.mime)) {
+      return res.status(400).json({
+        message: "Invalid file type. Only JPEG, PNG, WebP, and GIF images are allowed.",
+      });
+    }
+
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const safeFilename = `${uniqueSuffix}.${detectedType.ext}`;
+    const uploadPath = path.join(__dirname, "..", "uploads", safeFilename);
+
+    await fs.writeFile(uploadPath, req.file.buffer);
+
+    req.file.filename = safeFilename;
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = { upload, validateAndSaveImage };
+

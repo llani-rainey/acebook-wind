@@ -57,6 +57,7 @@ describe("/posts", () => {
 
   describe("POST, when a valid token is present", () => {
     test("responds with a 201", async () => {
+      
       const response = await request(app)
         .post("/posts")
         .set("Authorization", `Bearer ${token}`)
@@ -91,13 +92,15 @@ describe("/posts", () => {
     });
 
     test("creates a post with a valid image attachment", async () => {
-      const fakeImageBuffer = Buffer.from("fake-png-content");
-
+      const validPngBuffer = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64"
+      );
       const response = await request(app)
         .post("/posts")
         .set("Authorization", `Bearer ${token}`)
         .field("message", "Post with photo")
-        .attach("image", fakeImageBuffer, {
+        .attach("image", validPngBuffer, {
           filename: "test-photo.png",
           contentType: "image/png",
         });
@@ -110,7 +113,7 @@ describe("/posts", () => {
 
       // Check that the image path was saved (adjust property name if needed)
       const savedImagePath = posts[0].imageUrl || posts[0].image;
-      expect(savedImagePath).toMatch(/\/uploads\/.*test-photo\.png$/);
+      expect(savedImagePath).toMatch(/^\/uploads\/\d+-\d+\.png$/);
     });
 
     test("creates a post with a valid GIF attachment", async () => {
@@ -130,7 +133,7 @@ describe("/posts", () => {
       const posts = await Post.find();
       expect(posts.length).toEqual(1);
       const savedImagePath = posts[0].imageUrl || posts[0].image;
-      expect(savedImagePath).toMatch(/\/uploads\/.*funny\.gif$/);
+      expect(savedImagePath).toMatch(/^\/uploads\/\d+-\d+\.gif$/);
     });
 
     test("rejects non-image files and does not create a post", async () => {
