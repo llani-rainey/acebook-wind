@@ -34,10 +34,12 @@ async function completeLoginForm() {
 
 	const emailInputEl = screen.getByLabelText("Email:");
 	const passwordInputEl = screen.getByLabelText("Password:");
+	const usernameInputEl = screen.getByLabelText("Username:");
 	const submitButtonEl = screen.getByRole("submit-button");
 
 	await user.type(emailInputEl, "test@email.com");
 	await user.type(passwordInputEl, "1234");
+	await user.type(usernameInputEl, "testUser");
 	await user.click(submitButtonEl);
 }
 
@@ -52,7 +54,7 @@ describe("Login Page", () => {
 
 		await completeLoginForm();
 
-		expect(login).toHaveBeenCalledWith("test@email.com", "1234");
+		expect(login).toHaveBeenCalledWith("test@email.com", "1234", "testUser");
 	});
 
 	test("navigates to /posts on successful login", async () => {

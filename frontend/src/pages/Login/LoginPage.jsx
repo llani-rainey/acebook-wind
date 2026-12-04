@@ -6,6 +6,7 @@ import { login as loginRequest } from "../../services/authentication";
 
 export function LoginPage() {
 	const [email, setEmail] = useState("");
+	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
 	const navigate = useNavigate();
 	const { login } = useAuth();
@@ -13,7 +14,7 @@ export function LoginPage() {
 	async function handleSubmit(event) {
 		event.preventDefault();
 		try {
-			const token = await loginRequest(email, password);
+			const token = await loginRequest(email, password, username);
 			login(token);
 			navigate("/posts");
 		} catch (err) {
@@ -24,6 +25,10 @@ export function LoginPage() {
 
 	function handleEmailChange(event) {
 		setEmail(event.target.value);
+	}
+
+	function handleUsernameChange(event) {
+		setUsername(event.target.value);
 	}
 
 	function handlePasswordChange(event) {
@@ -40,6 +45,13 @@ export function LoginPage() {
 					type="text"
 					value={email}
 					onChange={handleEmailChange}
+				/>
+				<label htmlFor="username">Username:</label>
+				<input 
+					id="username"
+					type="text"
+					value={username}
+					onChange={handleUsernameChange}
 				/>
 				<label htmlFor="password">Password:</label>
 				<input
