@@ -3,12 +3,6 @@ const mongoose = require("mongoose");
 const User = require("../../models/user");
 const Post = require("../../models/post");
 
-// The Playwright process connects to the test database directly so it can
-// reset state between tests. The API server connects to the same database
-// because it is started with `npm run start:test` (see playwright.config.js).
-//
-// The browser itself is pointed at the frontend dev server (see `use.baseURL`
-// in playwright.config.js), so this drives the real React UI end to end.
 test.describe("E2E Signup, Login, and Post Creation", () => {
   test.beforeAll(async () => {
     await mongoose.connect(process.env.MONGODB_URL);
@@ -18,8 +12,8 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
     await mongoose.connection.close();
   });
 
-  // Wipe state before every test rather than after, so a failed test doesn't
-  // leave the database dirty for the next run.
+  // Wipes state before every test rather than after, so a failed test doesn't
+  // leave behind entries for the next run
   test.beforeEach(async () => {
     await User.deleteMany({});
     await Post.deleteMany({});
@@ -37,13 +31,13 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
     // SignupPage navigates to /login on success
     await expect(page).toHaveURL(/\/login$/);
 
-    // 2. Login through the UI
+    // 2. Login
     await page.getByLabel("Email:").fill("test@example.com");
     await page.getByLabel("Username:").fill("testuser");
     await page.getByLabel("Password:").fill("password123");
     await page.getByRole("button", { name: "Submit" }).click();
 
-    // LoginPage stores the token and navigates to /posts on success
+    // LoginPage navigates to /posts on success
     await expect(page).toHaveURL(/\/posts$/);
 
     // 3. Create a post
@@ -55,7 +49,7 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
     await expect(post).toHaveCount(1);
     await expect(post).toHaveText("This is a test post");
 
-    // 5. Sanity check that it really landed in the test database
+    // 5. Db check to see if it updated
     const posts = await Post.find();
     expect(posts).toHaveLength(1);
     expect(posts[0].message).toBe("This is a test post");
