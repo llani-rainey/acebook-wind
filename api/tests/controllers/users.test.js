@@ -32,7 +32,7 @@ describe("/users", () => {
     test("the passwords are stored as a hash", async () => {
       await request(app)
         .post("/users")
-        .send({ email: "hashed@email.com", password: "1234", username: "bobbie123"});
+        .send({ email: "hashed@email.com", password: "1234", username: "bobbie123" });
 
       const users = await User.find();
       const user = users[users.length - 1];
@@ -78,17 +78,17 @@ describe("/users", () => {
 
   describe("POST, when username is missing", () => {
     test("response code is 400", async () => {
-        const response = await request(app)
+      const response = await request(app)
         .post("/users")
-        .send({ password: "1234", email: "bob@example.com"});
+        .send({ password: "1234", email: "bob@example.com" });
 
-        expect(response.statusCode).toBe(400);
+      expect(response.statusCode).toBe(400);
     });
     test("does not create a user", async () => {
-        await request(app).post("/users").send({ password: "1234", email: "bob@example.com" });
+      await request(app).post("/users").send({ password: "1234", email: "bob@example.com" });
 
-        const users = await User.find();
-        expect(users.length).toEqual(0);
+      const users = await User.find();
+      expect(users.length).toEqual(0);
     });
   });
 });
