@@ -1,5 +1,7 @@
 const request = require("supertest");
 const JWT = require("jsonwebtoken");
+const fs = require("fs");
+const path = require("path");
 
 const app = require("../../app");
 const Post = require("../../models/post");
@@ -39,12 +41,26 @@ describe("/posts", () => {
   });
 
   afterEach(async () => {
+    // Delete any test images saved to disk during the test
+    const posts = await Post.find();
+    for (const post of posts) {
+      // Update `post.imageUrl` below if your schema uses `post.image`
+      const imgPath = post.imageUrl || post.image;
+      if (imgPath) {
+        const fullPath = path.join(process.cwd(), imgPath);
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+        }
+      }
+    }
+
     await User.deleteMany({});
     await Post.deleteMany({});
   });
 
   describe("POST, when a valid token is present", () => {
     test("responds with a 201", async () => {
+      
       const response = await request(app)
         .post("/posts")
         .set("Authorization", `Bearer ${token}`)
@@ -98,6 +114,69 @@ describe("/posts", () => {
 
       const posts = await Post.find();
       expect(posts[0].author.toString()).toEqual(userId.toString());
+    });
+
+    test("creates a post with a valid image attachment", async () => {
+      const validPngBuffer = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64"
+      );
+      const response = await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .field("message", "Post with photo")
+        .attach("image", validPngBuffer, {
+          filename: "test-photo.png",
+          contentType: "image/png",
+        });
+
+      expect(response.status).toEqual(201);
+
+      const posts = await Post.find();
+      expect(posts.length).toEqual(1);
+      expect(posts[0].message).toEqual("Post with photo");
+
+      // Check that the image path was saved (adjust property name if needed)
+      const savedImagePath = posts[0].imageUrl || posts[0].image;
+      expect(savedImagePath).toMatch(/^\/uploads\/\d+-\d+\.png$/);
+    });
+
+    test("creates a post with a valid GIF attachment", async () => {
+      const fakeGifBuffer = Buffer.from("GIF89a");
+
+      const response = await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .field("message", "Post with gif")
+        .attach("image", fakeGifBuffer, {
+          filename: "funny.gif",
+          contentType: "image/gif",
+        });
+
+      expect(response.status).toEqual(201);
+
+      const posts = await Post.find();
+      expect(posts.length).toEqual(1);
+      const savedImagePath = posts[0].imageUrl || posts[0].image;
+      expect(savedImagePath).toMatch(/^\/uploads\/\d+-\d+\.gif$/);
+    });
+
+    test("rejects non-image files and does not create a post", async () => {
+      const fakeTextBuffer = Buffer.from("not an image");
+
+      const response = await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .field("message", "Invalid file post")
+        .attach("image", fakeTextBuffer, {
+          filename: "malicious.pdf",
+          contentType: "application/pdf",
+        });
+
+      expect(response.status).toEqual(400);
+
+      const posts = await Post.find();
+      expect(posts.length).toEqual(0);
     });
   });
 

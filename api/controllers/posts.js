@@ -12,6 +12,7 @@ async function createPost(req, res) {
     const post = new Post({
       message: req.body.message,
       author: req.user_id,
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : null,
     });
     await post.save();
 
