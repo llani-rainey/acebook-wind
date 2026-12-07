@@ -36,7 +36,7 @@ export function PostsPage() {
 	}, []);
 
 	const visiblePosts = posts.filter((post) =>
-		(post.message || "").toLowerCase().includes(search.toLowerCase())
+		(post.message || "").toLowerCase().includes(search.toLowerCase()),
 	);
 
 	const sortedPosts = [...visiblePosts].sort((a, b) => {
@@ -46,7 +46,7 @@ export function PostsPage() {
 		const timeA = new Date(a.createdAt || 0).getTime();
 		const timeB = new Date(b.createdAt || 0).getTime();
 		return sort === "newest" ? timeB - timeA : timeA - timeB;
-  	});
+	});
 
 	return (
 		<>

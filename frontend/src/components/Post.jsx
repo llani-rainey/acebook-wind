@@ -1,7 +1,26 @@
 import React from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHeart } from "@fortawesome/free-regular-svg-icons";
+import { faHeart as solidHeart } from "@fortawesome/free-solid-svg-icons";
 import "./Post.css";
 
 const BACKEND_URL = "http://localhost:3000";
+
+function LikeButton({ likes, currentUserId, onToggle }) {
+	const isLiked = true;
+	// const isLiked = likes.includes(currentUserId);
+
+	return (
+		<div className="like-container">
+			<button
+				className="like-button"
+				aria-label={isLiked ? "Unlike post" : "Like post"}
+			>
+				<FontAwesomeIcon icon={isLiked ? solidHeart : faHeart} />
+			</button>
+		</div>
+	);
+}
 
 function Post({ post }) {
 	const { message, imageUrl, author, createdAt } = post;
@@ -30,6 +49,8 @@ function Post({ post }) {
 					/>
 				</div>
 			)}
+
+			<LikeButton />
 		</article>
 	);
 }
