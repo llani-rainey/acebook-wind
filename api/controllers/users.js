@@ -6,7 +6,7 @@ async function create(req, res) {
   const password = req.body.password;
   const username = req.body.username;
 
-  if (!email || !password) {
+  if (!email || !username || !password) {
     return res.status(400).json({ message: "Something went wrong" });
   }
 

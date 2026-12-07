@@ -4,9 +4,13 @@ import { useNavigate } from "react-router";
 import { getPosts } from "../../services/posts";
 import Post from "../../components/Post";
 import CreatePost from "../../components/CreatePost";
+import SearchBar from "../../components/SearchBar";
+import SortOptions from "../../components/SortOptions";
 
 export function PostsPage() {
 	const [posts, setPosts] = useState([]);
+	const [search, setSearch] = useState("");
+	const [sort, setSort] = useState("newest");
 	const navigate = useNavigate();
 
 	function fetchPosts() {
@@ -31,12 +35,27 @@ export function PostsPage() {
 		fetchPosts();
 	}, []);
 
+	const visiblePosts = posts.filter((post) =>
+		(post.message || "").toLowerCase().includes(search.toLowerCase())
+	);
+
+	const sortedPosts = [...visiblePosts].sort((a, b) => {
+		if (sort === "liked") {
+			return (b.likes || []).length - (a.likes || []).length;
+		}
+		const timeA = new Date(a.createdAt || 0).getTime();
+		const timeB = new Date(b.createdAt || 0).getTime();
+		return sort === "newest" ? timeB - timeA : timeA - timeB;
+  	});
+
 	return (
 		<>
 			<h2>Posts</h2>
 			<CreatePost onPostCreated={fetchPosts} />
+			<SearchBar value={search} onChange={setSearch} />
+			<SortOptions value={sort} onChange={setSort} />
 			<div className="posts" role="feed">
-				{posts.map((post) => (
+				{sortedPosts.map((post) => (
 					<Post post={post} key={post._id} />
 				))}
 			</div>

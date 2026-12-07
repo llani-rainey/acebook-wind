@@ -8,7 +8,12 @@ async function getAllPosts(req, res) {
 }
 
 async function createPost(req, res) {
-  const post = new Post(req.body);
+  const post = new Post({
+    message: req.body.message,
+    imageUrl: req.file
+      ? `/uploads/${req.file.filename}`
+      : null,
+  });
   await post.save();
 
   const newToken = generateToken(req.user_id);
