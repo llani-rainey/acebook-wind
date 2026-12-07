@@ -5,13 +5,14 @@ import { signup } from "../../services/authentication";
 
 export function SignupPage() {
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
   async function handleSubmit(event) {
     event.preventDefault();
     try {
-      await signup(email, password);
+      await signup(email, password, username);
       navigate("/login");
     } catch (err) {
       console.error(err);
@@ -22,6 +23,10 @@ export function SignupPage() {
   function handleEmailChange(event) {
     setEmail(event.target.value);
   }
+
+  function handleUsernameChange(event) {
+		setUsername(event.target.value);
+	}
 
   function handlePasswordChange(event) {
     setPassword(event.target.value);
@@ -38,6 +43,13 @@ export function SignupPage() {
           value={email}
           onChange={handleEmailChange}
         />
+				<label htmlFor="username">Username:</label>
+				<input 
+					id="username"
+					type="text"
+					value={username}
+					onChange={handleUsernameChange}
+				/>
         <label htmlFor="password">Password:</label>
         <input
           placeholder="Password"

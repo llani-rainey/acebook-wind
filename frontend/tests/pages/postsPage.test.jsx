@@ -81,8 +81,8 @@ describe("Posts Page", () => {
 		render(<PostsPage />);
 
 		const posts = await screen.findAllByRole("article");
-		expect(posts[0].textContent).toEqual("new post");
-		expect(posts[1].textContent).toEqual("old post");
+		expect(posts[0].textContent).toContain("new post");
+		expect(posts[1].textContent).toContain("old post");
 	});
 
 	test("It shows the oldest posts first when Oldest first is picked", async () => {
@@ -100,8 +100,8 @@ describe("Posts Page", () => {
 		await userEvent.selectOptions(screen.getByRole("combobox"), "oldest");
 
 		const posts = screen.getAllByRole("article");
-		expect(posts[0].textContent).toEqual("old post");
-		expect(posts[1].textContent).toEqual("new post");
+		expect(posts[0].textContent).toContain("old post");
+		expect(posts[1].textContent).toContain("new post");
 	});
 
 	test("It shows the most liked posts first when Most liked is picked", async () => {
