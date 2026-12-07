@@ -1,18 +1,32 @@
 const mongoose = require("mongoose");
 
-// A Schema defines the "shape" of entries in a collection. This is similar to
-// defining the columns of an SQL Database.
-const PostSchema = new mongoose.Schema({
-  message: String,
-});
+const PostSchema = new mongoose.Schema(
+  {
+    message: {
+      type: String,
+      required: [true, "Message is required"],
+      trim: true,
+      maxLength: [500, "Message must be 500 characters or less"],
+    },
+    author: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Author is required"],
+    },
+    likes: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    imageUrl: {
+      type: String,
+      trim: true,
+    },
+  },
+  { timestamps: true },
+);
 
-// We use the Schema to create the Post model. Models are classes which we can
-// use to construct entries in our Database.
 const Post = mongoose.model("Post", PostSchema);
-
-// ⚠️ These lines will create a test post every time the server starts. ⚠️
-// Delete this once you are creating your own posts.
-const dateTimeString = new Date().toLocaleString("en-GB");
-new Post({ message: `Test message, created at ${dateTimeString}` }).save();
 
 module.exports = Post;
