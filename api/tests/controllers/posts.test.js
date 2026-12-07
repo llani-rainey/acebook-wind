@@ -6,6 +6,7 @@ const path = require("path");
 const app = require("../../app");
 const Post = require("../../models/post");
 const User = require("../../models/user");
+const mongoose = require("mongoose");
 
 require("../mongodb_helper");
 
@@ -20,19 +21,21 @@ function createToken(userId) {
       // Set the JWT token to expire in 10 minutes
       exp: Math.floor(Date.now() / 1000) + 10 * 60,
     },
-    secret
+    secret,
   );
 }
 
 let token;
+let userId;
 describe("/posts", () => {
   beforeAll(async () => {
     const user = new User({
       email: "post-test@test.com",
       password: "12345678",
-      username: "posttest"
+      username: "posttest",
     });
     await user.save();
+    userId = user._id;
     await Post.deleteMany({});
     token = createToken(user.id);
   });
@@ -89,6 +92,28 @@ describe("/posts", () => {
 
       // iat stands for issued at
       expect(newTokenDecoded.iat > oldTokenDecoded.iat).toEqual(true);
+    });
+
+    test("sets the logged-in user as the author", async () => {
+      await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "Hello World!!" });
+
+      const posts = await Post.find();
+      expect(posts[0].author.toString()).toEqual(userId.toString());
+    });
+
+    test("ignores an author sent in the request body", async () => {
+      const otherUserId = new mongoose.Types.ObjectId();
+
+      await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "Hello World!!", author: otherUserId });
+
+      const posts = await Post.find();
+      expect(posts[0].author.toString()).toEqual(userId.toString());
     });
 
     test("creates a post with a valid image attachment", async () => {
@@ -182,10 +207,37 @@ describe("/posts", () => {
     });
   });
 
+  describe("POST, when the message is empty", () => {
+    test("responds with a 400", async () => {
+      const response = await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "" });
+
+      expect(response.status).toEqual(400);
+    });
+
+    test("does not create a post", async () => {
+      await request(app)
+        .post("/posts")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "" });
+
+      const posts = await Post.find();
+      expect(posts.length).toEqual(0);
+    });
+  });
+
   describe("GET, when token is present", () => {
     test("the response code is 200", async () => {
-      const post1 = new Post({ message: "I love all my children equally" });
-      const post2 = new Post({ message: "I've never cared for GOB" });
+      const post1 = new Post({
+        message: "I love all my children equally",
+        author: userId,
+      });
+      const post2 = new Post({
+        message: "I've never cared for GOB",
+        author: userId,
+      });
       await post1.save();
       await post2.save();
 
@@ -197,8 +249,8 @@ describe("/posts", () => {
     });
 
     test("returns every post in the collection", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: userId });
+      const post2 = new Post({ message: "hola!", author: userId });
       await post1.save();
       await post2.save();
 
@@ -215,8 +267,8 @@ describe("/posts", () => {
     });
 
     test("returns a new token", async () => {
-      const post1 = new Post({ message: "First Post!" });
-      const post2 = new Post({ message: "Second Post!" });
+      const post1 = new Post({ message: "First Post!", author: userId });
+      const post2 = new Post({ message: "Second Post!", author: userId });
       await post1.save();
       await post2.save();
 
@@ -235,8 +287,8 @@ describe("/posts", () => {
 
   describe("GET, when token is missing", () => {
     test("the response code is 401", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: userId });
+      const post2 = new Post({ message: "hola!", author: userId });
       await post1.save();
       await post2.save();
 
@@ -246,8 +298,8 @@ describe("/posts", () => {
     });
 
     test("returns no posts", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: userId });
+      const post2 = new Post({ message: "hola!", author: userId });
       await post1.save();
       await post2.save();
 
@@ -257,8 +309,8 @@ describe("/posts", () => {
     });
 
     test("does not return a new token", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: userId });
+      const post2 = new Post({ message: "hola!", author: userId });
       await post1.save();
       await post2.save();
 
