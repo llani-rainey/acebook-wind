@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import Comments from "../../src/components/Comments";
-import { getComments, createComment } from "../../src/services/comments";
+import {
+  getComments,
+  createComment,
+  updateComment,
+  deleteComment,
+} from "../../src/services/comments";
 
 vi.mock("../../src/services/comments");
 
@@ -77,5 +82,119 @@ describe("Comments", () => {
     expect((await screen.findByRole("alert")).textContent).toEqual(
       "Unable to create comment"
     );
+  });
+
+  describe("editing and deleting", () => {
+    // A fake JWT whose payload says the logged in user is "me".
+    const myToken = `header.${btoa(JSON.stringify({ sub: "me" }))}.signature`;
+
+    beforeEach(() => {
+      localStorage.setItem("token", myToken);
+      getComments.mockResolvedValue({
+        comments: [
+          { _id: "c1", body: "My comment", author: { _id: "me", username: "alice" } },
+          { _id: "c2", body: "Their comment", author: { _id: "them", username: "bob" } },
+        ],
+        token: myToken,
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    test("only shows Edit and Delete on the user's own comments", async () => {
+      render(<Comments postId="post123" />);
+      await screen.findByText("My comment");
+
+      expect(screen.getAllByRole("button", { name: "Edit" }).length).toEqual(1);
+      expect(screen.getAllByRole("button", { name: "Delete" }).length).toEqual(1);
+    });
+
+    test("edits a comment and shows the updated text", async () => {
+      updateComment.mockResolvedValue({
+        comment: {
+          _id: "c1",
+          body: "Edited comment",
+          author: { _id: "me", username: "alice" },
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-02T00:00:00.000Z",
+        },
+        token: myToken,
+      });
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await screen.findByText("My comment");
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      const input = screen.getByRole("textbox", { name: "Edit comment" });
+      expect(input.value).toEqual("My comment");
+
+      await user.clear(input);
+      await user.type(input, "Edited comment");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(updateComment).toHaveBeenCalledWith(myToken, "post123", "c1", "Edited comment");
+      expect(await screen.findByText("Edited comment")).toBeTruthy();
+      expect(screen.getByText("(edited)")).toBeTruthy();
+      expect(screen.queryByRole("textbox", { name: "Edit comment" })).toBeNull();
+    });
+
+    test("cancelling an edit keeps the original text", async () => {
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await screen.findByText("My comment");
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Edit comment" }), " changed");
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.getByText("My comment")).toBeTruthy();
+      expect(updateComment).not.toHaveBeenCalled();
+    });
+
+    test("shows an error if the edit fails", async () => {
+      updateComment.mockRejectedValue(new Error("Unable to update comment"));
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await screen.findByText("My comment");
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect((await screen.findByRole("alert")).textContent).toEqual(
+        "Unable to update comment"
+      );
+    });
+
+    test("deletes a comment after confirming", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      deleteComment.mockResolvedValue({ message: "Comment deleted", token: myToken });
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await screen.findByText("My comment");
+
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+
+      expect(deleteComment).toHaveBeenCalledWith(myToken, "post123", "c1");
+      expect(screen.queryByText("My comment")).toBeNull();
+      expect(screen.getByText("Their comment")).toBeTruthy();
+    });
+
+    test("does not delete if the user cancels the confirmation", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(false);
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await screen.findByText("My comment");
+
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+
+      expect(deleteComment).not.toHaveBeenCalled();
+      expect(screen.getByText("My comment")).toBeTruthy();
+    });
   });
 });

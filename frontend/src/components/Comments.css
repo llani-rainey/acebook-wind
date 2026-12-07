@@ -50,3 +50,42 @@
   font-size: 0.8125rem;
   color: #d93025;
 }
+
+.comment-edited {
+  font-size: 0.75rem;
+  color: #65676b;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.comment-actions button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #65676b;
+  cursor: pointer;
+}
+
+.comment-actions button:hover {
+  text-decoration: underline;
+}
+
+.comment-edit-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.comment-edit-form input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #ccd0d5;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}

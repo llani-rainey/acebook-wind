@@ -61,9 +61,68 @@ async function createComment(req, res) {
     .json({ message: "Comment created", comment: comment, token: token });
 }
 
+// Returns the comment if :commentId is a comment on :id written by the
+// logged in user. Otherwise sends a 404 (no such comment on this post) or
+// 403 (someone else's comment) and returns null.
+async function findOwnCommentOr404(req, res) {
+  const { id, commentId } = req.params;
+  if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(commentId)) {
+    res.status(404).json({ message: "Comment not found" });
+    return null;
+  }
+
+  const comment = await Comment.findOne({ _id: commentId, post: id });
+  if (!comment) {
+    res.status(404).json({ message: "Comment not found" });
+    return null;
+  }
+
+  if (comment.author.toString() !== req.user_id) {
+    res.status(403).json({ message: "You can only change your own comments" });
+    return null;
+  }
+  return comment;
+}
+
+async function updateComment(req, res) {
+  const comment = await findOwnCommentOr404(req, res);
+  if (!comment) return;
+
+  comment.body = req.body.body;
+
+  try {
+    await comment.save();
+  } catch (err) {
+    if (err instanceof mongoose.Error.ValidationError) {
+      const message = Object.values(err.errors)[0].message;
+      return res.status(400).json({ message: message });
+    }
+    throw err;
+  }
+
+  await comment.populate("author", "username profileImage");
+
+  const token = generateToken(req.user_id);
+  res
+    .status(200)
+    .json({ message: "Comment updated", comment: comment, token: token });
+}
+
+async function deleteComment(req, res) {
+  const comment = await findOwnCommentOr404(req, res);
+  if (!comment) return;
+
+  await comment.deleteOne();
+
+  const token = generateToken(req.user_id);
+  res.status(200).json({ message: "Comment deleted", token: token });
+}
+
 const CommentsController = {
   getComments: getComments,
   createComment: createComment,
+  updateComment: updateComment,
+  deleteComment: deleteComment,
 };
 
 module.exports = CommentsController;

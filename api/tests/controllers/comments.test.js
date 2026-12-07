@@ -38,7 +38,10 @@ describe("/posts/:id/comments", () => {
       username: "commenttest",
     }).save();
     token = createToken(user.id);
-    post = await new Post({ message: "A post to comment on" }).save();
+    post = await new Post({
+      message: "A post to comment on",
+      author: user._id,
+    }).save();
   });
 
   afterAll(async () => {
@@ -187,7 +190,10 @@ describe("/posts/:id/comments", () => {
     });
 
     test("only returns comments for that post", async () => {
-      const otherPost = await new Post({ message: "Other" }).save();
+      const otherPost = await new Post({
+        message: "Other",
+        author: user._id,
+      }).save();
       await new Comment({ body: "Mine", author: user._id, post: post._id }).save();
       await new Comment({
         body: "Not mine",
@@ -228,6 +234,163 @@ describe("/posts/:id/comments", () => {
       const response = await request(app).get(`/posts/${post.id}/comments`);
 
       expect(response.status).toEqual(401);
+    });
+  });
+
+  describe("editing and deleting", () => {
+    let comment;
+    let otherUser;
+    let otherToken;
+
+    beforeEach(async () => {
+      comment = await new Comment({
+        body: "Original",
+        author: user._id,
+        post: post._id,
+      }).save();
+      otherUser = await new User({
+        email: "other-commenter@test.com",
+        password: "12345678",
+        username: "othercommenter",
+      }).save();
+      otherToken = createToken(otherUser.id);
+    });
+
+    describe("PATCH /posts/:id/comments/:commentId", () => {
+      test("lets the author edit their comment", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ body: "Edited" });
+
+        expect(response.status).toEqual(200);
+        expect(response.body.comment.body).toEqual("Edited");
+        expect(response.body.comment.author.username).toEqual("commenttest");
+        expect((await Comment.findById(comment.id)).body).toEqual("Edited");
+      });
+
+      test("returns a new token", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ body: "Edited" });
+
+        const newPayload = JWT.decode(response.body.token, secret);
+        const oldPayload = JWT.decode(token, secret);
+        expect(newPayload.iat > oldPayload.iat).toEqual(true);
+      });
+
+      test("responds with a 403 when editing someone else's comment", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${otherToken}`)
+          .send({ body: "Hijacked" });
+
+        expect(response.status).toEqual(403);
+        expect((await Comment.findById(comment.id)).body).toEqual("Original");
+      });
+
+      test("responds with a 400 when the new body is blank", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ body: "   " });
+
+        expect(response.status).toEqual(400);
+        expect((await Comment.findById(comment.id)).body).toEqual("Original");
+      });
+
+      test("responds with a 400 and message when the new body is too long", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ body: "a".repeat(501) });
+
+        expect(response.status).toEqual(400);
+        expect(response.body.message).toEqual(
+          "Comment cannot be longer than 500 characters"
+        );
+      });
+
+      test("responds with a 404 when the comment belongs to a different post", async () => {
+        const otherPost = await new Post({
+          message: "Other",
+          author: user._id,
+        }).save();
+
+        const response = await request(app)
+          .patch(`/posts/${otherPost.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ body: "Edited" });
+
+        expect(response.status).toEqual(404);
+      });
+
+      test("responds with a 404 when the comment id is invalid", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/not-an-id`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ body: "Edited" });
+
+        expect(response.status).toEqual(404);
+      });
+
+      test("responds with a 401 when the token is missing", async () => {
+        const response = await request(app)
+          .patch(`/posts/${post.id}/comments/${comment.id}`)
+          .send({ body: "Edited" });
+
+        expect(response.status).toEqual(401);
+        expect((await Comment.findById(comment.id)).body).toEqual("Original");
+      });
+    });
+
+    describe("DELETE /posts/:id/comments/:commentId", () => {
+      test("lets the author delete their comment", async () => {
+        const response = await request(app)
+          .delete(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toEqual(200);
+        expect(await Comment.countDocuments()).toEqual(0);
+      });
+
+      test("returns a new token", async () => {
+        const response = await request(app)
+          .delete(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${token}`);
+
+        const newPayload = JWT.decode(response.body.token, secret);
+        const oldPayload = JWT.decode(token, secret);
+        expect(newPayload.iat > oldPayload.iat).toEqual(true);
+      });
+
+      test("responds with a 403 when deleting someone else's comment", async () => {
+        const response = await request(app)
+          .delete(`/posts/${post.id}/comments/${comment.id}`)
+          .set("Authorization", `Bearer ${otherToken}`);
+
+        expect(response.status).toEqual(403);
+        expect(await Comment.countDocuments()).toEqual(1);
+      });
+
+      test("responds with a 404 when the comment does not exist", async () => {
+        const missingId = new mongoose.Types.ObjectId();
+        const response = await request(app)
+          .delete(`/posts/${post.id}/comments/${missingId}`)
+          .set("Authorization", `Bearer ${token}`);
+
+        expect(response.status).toEqual(404);
+      });
+
+      test("responds with a 401 when the token is missing", async () => {
+        const response = await request(app).delete(
+          `/posts/${post.id}/comments/${comment.id}`
+        );
+
+        expect(response.status).toEqual(401);
+        expect(await Comment.countDocuments()).toEqual(1);
+      });
     });
   });
 });

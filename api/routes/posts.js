@@ -9,5 +9,7 @@ router.post("/", upload.single("image"), validateAndSaveImage, PostsController.c
 
 router.get("/:id/comments", CommentsController.getComments);
 router.post("/:id/comments", CommentsController.createComment);
+router.patch("/:id/comments/:commentId", CommentsController.updateComment);
+router.delete("/:id/comments/:commentId", CommentsController.deleteComment);
 
 module.exports = router;
