@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 // defining the columns of an SQL Database.
 const PostSchema = new mongoose.Schema({
   message: String,
+  imageUrl: String,
 });
 
 // We use the Schema to create the Post model. Models are classes which we can
@@ -11,4 +12,3 @@ const PostSchema = new mongoose.Schema({
 const Post = mongoose.model("Post", PostSchema);
 
 module.exports = Post;
-

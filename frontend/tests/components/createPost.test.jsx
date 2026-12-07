@@ -21,7 +21,7 @@ describe("CreatePost", () => {
     await user.type(screen.getByRole("textbox"), "my new post");
     await user.click(screen.getByRole("button", { name: "Post" }));
 
-    expect(createPost).toHaveBeenCalledWith("testToken", "my new post");
+    expect(createPost).toHaveBeenCalledWith("testToken", "my new post",null);
     expect(onPostCreated).toHaveBeenCalled();
   });
 });

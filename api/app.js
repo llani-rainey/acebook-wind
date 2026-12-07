@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path")
+const multer = require("multer")
 
 const usersRouter = require("./routes/users");
 const postsRouter = require("./routes/posts");
@@ -21,6 +23,8 @@ app.use("/users", usersRouter);
 app.use("/posts", tokenChecker, postsRouter);
 app.use("/tokens", authenticationRouter);
 
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")))
+
 // 404 Handler
 app.use((_req, res) => {
   res.status(404).json({ err: "Error 404: Not Found" });
@@ -28,6 +32,10 @@ app.use((_req, res) => {
 
 // Error handler
 app.use((err, _req, res, _next) => {
+  if (err instanceof multer.MulterError || err.message?.startsWith("Invalid file type")) {
+    return res.status(400).json({ err: err.message });
+  }
+
   console.error(err);
   if (process.env.NODE_ENV === "development") {
     res.status(500).send(err.message);
