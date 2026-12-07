@@ -31,9 +31,9 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
     // SignupPage navigates to /login on success
     await expect(page).toHaveURL(/\/login$/);
 
-    // 2. Login
-    await page.getByLabel("Email:").fill("test@example.com");
-    await page.getByLabel("Username:").fill("testuser");
+    // 2. Login. We log in with the username rather than the email to cover
+    // the identifier box accepting either.
+    await page.getByLabel("Email or username:").fill("testuser");
     await page.getByLabel("Password:").fill("password123");
     await page.getByRole("button", { name: "Submit" }).click();
 
