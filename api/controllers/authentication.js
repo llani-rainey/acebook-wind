@@ -10,9 +10,9 @@ async function createToken(req, res) {
 		return res.status(400).json({ message: "Missing credentials" });
 	}
 
-	// A user can log in with either their email or their username, so we search
-	// both. The schema lowercases and trims both fields, so we normalise the
-	// input the same way to make the lookup case-insensitive.
+	// A user can log in with either their email or their username, so 
+	// both are searched. Trimming and lowercase matches the db schema
+	// so lookup is case-insensitive.
 	const normalised = identifier.trim().toLowerCase();
 
 	const user = await User.findOne({
