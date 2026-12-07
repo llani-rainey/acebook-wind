@@ -11,14 +11,14 @@ createFetchMock(vi).enableMocks();
 describe("authentication service", () => {
   describe("login", () => {
     test("calls the backend url for a token", async () => {
-      const testEmail = "test@testEmail.com";
+      const testIdentifier = "testUser";
       const testPassword = "12345678";
 
       fetch.mockResponseOnce(JSON.stringify({ token: "testToken" }), {
         status: 201,
       });
 
-      await login(testEmail, testPassword);
+      await login(testIdentifier, testPassword);
 
       // This is an array of the arguments that were last passed to fetch
       const fetchArguments = fetch.mock.lastCall;
@@ -28,7 +28,7 @@ describe("authentication service", () => {
       expect(url).toEqual(`${BACKEND_URL}/tokens`);
       expect(options.method).toEqual("POST");
       expect(options.body).toEqual(
-        JSON.stringify({ email: testEmail, password: testPassword })
+        JSON.stringify({ identifier: testIdentifier, password: testPassword })
       );
       expect(options.headers["Content-Type"]).toEqual("application/json");
     });
