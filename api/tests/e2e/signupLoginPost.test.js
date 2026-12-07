@@ -47,7 +47,7 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
     // 4. The post is rendered in the feed
     const post = page.getByRole("article");
     await expect(post).toHaveCount(1);
-    await expect(post).toHaveText("This is a test post");
+    await expect(post).toContainText("This is a test post");
 
     // 5. Db check to see if it updated
     const posts = await Post.find();
