@@ -1,3 +1,22 @@
-h1 {
+.load-more-button {
+  display: block;
+  margin: var(--space-lg) auto;
+  padding: var(--space-sm) var(--space-lg);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  border: none;
+  border-radius: 8px;
   font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.load-more-button:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.load-more-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
 }
