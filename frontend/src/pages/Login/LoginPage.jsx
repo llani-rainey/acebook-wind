@@ -7,18 +7,20 @@ import { login as loginRequest } from "../../services/authentication";
 export function LoginPage() {
 	const [identifier, setIdentifier] = useState("");
 	const [password, setPassword] = useState("");
+	const [error, setError] = useState("");
 	const navigate = useNavigate();
 	const { login } = useAuth();
 
 	async function handleSubmit(event) {
 		event.preventDefault();
+		setError("");
 		try {
 			const token = await loginRequest(identifier, password);
 			login(token);
 			navigate("/posts");
 		} catch (err) {
 			console.error(err);
-			navigate("/login");
+			setError(err.message);
 		}
 	}
 
@@ -33,6 +35,7 @@ export function LoginPage() {
 	return (
 		<>
 			<h2>Login</h2>
+			{error && <p role="alert">{error}</p>}
 			<form onSubmit={handleSubmit}>
 				<label htmlFor="identifier">Email or username:</label>
 				<input

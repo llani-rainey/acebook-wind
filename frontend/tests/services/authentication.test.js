@@ -63,7 +63,26 @@ describe("authentication service", () => {
       // Check that an error was thrown, and that it has the right message
       expect(error).toBeDefined();
       expect(error.message).toEqual(
-        "Received status 403 when logging in. Expected 201"
+          "Something went wrong, please try again"
+      );
+    });
+        test("throws a clear message when the details are wrong (401)", async () => {
+      fetch.mockResponseOnce(JSON.stringify({ message: "User not found" }), {
+        status: 401,
+      });
+
+      await expect(login("testUser", "wrongpass")).rejects.toThrow(
+        "Email, username or password is incorrect"
+      );
+    });
+
+    test("throws a clear message when details are missing (400)", async () => {
+      fetch.mockResponseOnce(JSON.stringify({ message: "Missing credentials" }), {
+        status: 400,
+      });
+
+      await expect(login("", "")).rejects.toThrow(
+        "Please enter your email or username and password"
       );
     });
   });
