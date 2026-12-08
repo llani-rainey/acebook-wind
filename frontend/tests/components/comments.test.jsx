@@ -12,6 +12,14 @@ import {
 
 vi.mock("../../src/services/comments");
 
+// Mocking the auth context so Comments can save refreshed tokens.
+// The fake login saves to localStorage, like the real one does.
+vi.mock("../../src/context/AuthContext", () => ({
+  useAuth: () => ({
+    login: (token) => localStorage.setItem("token", token),
+  }),
+}));
+
 describe("Comments", () => {
   beforeEach(() => {
     vi.resetAllMocks();

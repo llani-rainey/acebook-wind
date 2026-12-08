@@ -6,6 +6,7 @@ import {
   deleteComment,
 } from "../services/comments";
 import { getUserIdFromToken } from "../utils/currentUser";
+import { useAuth } from "../context/AuthContext";
 import "./Comments.css";
 
 const MAX_LENGTH = 500;
@@ -17,6 +18,7 @@ function Comments({ postId }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editBody, setEditBody] = useState("");
+  const { login } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
 
   // The logged in user's id doesn't change while the page is open, so read it once.
@@ -33,7 +35,7 @@ function Comments({ postId }) {
       .then((data) => {
         if (ignore) return;
         setComments(data.comments);
-        localStorage.setItem("token", data.token);
+        login(data.token);
       })
       .catch((err) => {
         if (!ignore) setError(err.message);
@@ -54,7 +56,7 @@ function Comments({ postId }) {
       const token = localStorage.getItem("token");
       const data = await createComment(token, postId, body);
       setComments((prev) => [...prev, data.comment]);
-      localStorage.setItem("token", data.token);
+      login(data.token);
       setBody("");
     } catch (err) {
       setError(err.message);
@@ -86,7 +88,7 @@ function Comments({ postId }) {
       setComments((prev) =>
         prev.map((c) => (c._id === commentId ? data.comment : c))
       );
-      localStorage.setItem("token", data.token);
+      login(data.token);
       cancelEditing();
     } catch (err) {
       setError(err.message);
@@ -103,7 +105,7 @@ function Comments({ postId }) {
       const token = localStorage.getItem("token");
       const data = await deleteComment(token, postId, commentId);
       setComments((prev) => prev.filter((c) => c._id !== commentId));
-      localStorage.setItem("token", data.token);
+      login(data.token);
     } catch (err) {
       setError(err.message);
     }
