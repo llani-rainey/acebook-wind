@@ -19,14 +19,16 @@ describe("Post model", () => {
   });
 
   it("can save a post", async () => {
+    const authorId = new mongoose.Types.ObjectId();
     const post = new Post({
       message: "some message",
-      author: new mongoose.Types.ObjectId(),
+      author: authorId,
     });
 
     await post.save();
     const posts = await Post.find();
     expect(posts[0].message).toEqual("some message");
+    expect(posts[0].author.toString()).toEqual(authorId.toString());
   });
 
   it("rejects a post without an author", async () => {

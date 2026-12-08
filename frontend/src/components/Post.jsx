@@ -1,37 +1,58 @@
 import './Post.css'; 
 import Comments from './Comments';
 
-const BACKEND_URL = "http://localhost:3000";
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL 
+const DEFAULT_AVATAR = "/images/fanStock.jpg"
 
 
 function Post({ post }) {
-  const { _id, message, imageUrl, author, createdAt } = post;
+  const { message, imageUrl, author, createdAt, _id } = post;
+  const avatarSrc = author?.profileImage?.startsWith("/uploads")
+    ? `${BACKEND_URL}${author.profileImage}`
+    : author?.profileImage || DEFAULT_AVATAR;
 
   return (
-    <div className="post-card">
-      <article>
-        {(
-          <header className="post-header">
-            {author && <span className="post-author">{author}</span>}
-            {createdAt && <time className="post-date">{createdAt}</time>}
-          </header>
-        )}
+    <article className="post-card" style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
+      <img
+        src={avatarSrc}
+        alt={author?.username || "User"}
+        className="post-avatar"
+        style={{ width: "48px", height: "48px", borderRadius: "4px", objectFit: "cover", flexShrink: 0 }}
+      />
 
-        {message && <p className="post-message">{message}</p>}
+      <div className="post-content" style={{ flex: 1 }}>
+        <p className="post-body" style={{ margin: "0 0 8px 0", lineHeight: "1.4" }}>
+          <strong className="post-author">
+            {author?.username || "Unknown User"}
+          </strong>
+          {message && <span className="post-message">{message}</span>}
+        </p>
 
         {imageUrl && (
-          <div className="post-image-container">
-            <img 
-              src={`${BACKEND_URL}${imageUrl}`} 
-              alt={message ? `Image for: ${message.slice(0, 30)}...` : 'Post attachment'} 
+          <div className="post-image-container" style={{ marginBottom: "8px" }}>
+            <img
+              src={`${BACKEND_URL}${imageUrl}`}
+              alt={message ? `Image for: ${message.slice(0, 30)}...` : "Post attachment"}
               className="post-image"
+              style={{ maxWidth: "100%", borderRadius: "2px", border: "1px solid #dfe3ee" }}
             />
           </div>
         )}
-      </article>
 
+        <footer className="post-footer" style={{ fontSize: "12px", color: "#898f9c", display: "flex", gap: "6px", alignItems: "center" }}>
+          <button type="button" className="post-action-link">Like</button>
+          <span>·</span>
+          <button type="button" className="post-action-link">Comment</button>
+          {true && (
+            <>
+              <span>·</span>
+              <span className="post-date">timestamp</span>
+            </>
+          )}
+        </footer>
+      </div>
       {_id && <Comments postId={_id} />}
-    </div>
+    </article>
   );
 }
 

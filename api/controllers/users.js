@@ -39,8 +39,42 @@ async function create(req, res) {
   }
 }
 
+const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user_id).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    res.status(200).json({ user });
+  } catch (err) {
+    res.status(500).json({ message: "Error retrieving profile", error: err.message });
+  }
+};
+
+const updateProfileImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "No valid image file uploaded" });
+    }
+
+    const imagePath = `/uploads/${req.file.filename}`;
+    const user = await User.findByIdAndUpdate(
+      req.user_id,
+      { profileImage: imagePath },
+      { new: true }
+    ).select("-password");
+
+    res.status(200).json({ message: "Profile image updated", user });
+  } catch (err) {
+    res.status(500).json({ message: "Failed to update profile image", error: err.message });
+  }
+};
+
+
 const UsersController = {
   create: create,
+  getMe: getMe,
+  updateProfileImage: updateProfileImage,
 };
 
 module.exports = UsersController;
