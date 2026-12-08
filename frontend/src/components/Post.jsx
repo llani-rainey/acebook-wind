@@ -6,7 +6,7 @@ const DEFAULT_AVATAR = "/images/fanStock.jpg"
 
 
 function Post({ post }) {
-  const { message, imageUrl, author, createdAt } = post;
+  const { message, imageUrl, author, createdAt, _id } = post;
   const avatarSrc = author?.profileImage?.startsWith("/uploads")
     ? `${BACKEND_URL}${author.profileImage}`
     : author?.profileImage || DEFAULT_AVATAR;
