@@ -1,18 +1,22 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
 
 import { MemoryRouter, useNavigate } from "react-router";
 import { signup } from "../../src/services/authentication";
 
 import { SignupPage } from "../../src/pages/Signup/SignupPage";
 
-// Mocking React Router's useNavigate function and Link component
+// Mocking React Router's useNavigate function
 vi.mock("react-router", async (importOriginal) => {
   const actual = await importOriginal();
   const navigateMock = vi.fn();
   const useNavigateMock = () => navigateMock; // Create a mock function for useNavigate
-  return { ...actual, useNavigate: useNavigateMock };
+  return {
+    ...actual,
+    useNavigate: useNavigateMock,
+  };
 });
 
 // Mocking the signup service
@@ -21,70 +25,73 @@ vi.mock("../../src/services/authentication", () => {
   return { signup: signupMock };
 });
 
-// Renders inside a MemoryRouter as we are testing a link
-function renderSignupPage() {
-  return render(
-    <MemoryRouter>
-      <SignupPage />
-    </MemoryRouter>
-  );
-}
-
 // Reusable function for filling out signup form
-async function completeSignupForm() {
+async function completeSignupForm(passwordsMatch) {
   const user = userEvent.setup();
 
   const emailInputEl = screen.getByLabelText("Email:");
   const usernameInputEl = screen.getByLabelText("Username:");
   const passwordInputEl = screen.getByLabelText("Password:");
-  const submitButtonEl = screen.getByRole("submit-button");
+  const passwordConfirmationInputEl =
+    screen.getByLabelText("Confirm Password:");
+  const submitButtonEl = screen.getByRole("button");
 
   await user.type(emailInputEl, "test@email.com");
-  await user.type(passwordInputEl, "1234");
-  await user.type(usernameInputEl, "testUser")
+  await user.type(passwordInputEl, "12345678");
+  if (passwordsMatch) {
+    await user.type(passwordConfirmationInputEl, "12345678");
+  } else {
+    await user.type(passwordConfirmationInputEl, "87654321");
+  }
+  await user.type(usernameInputEl, "testUser");
   await user.click(submitButtonEl);
 }
 
 describe("Signup Page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    render(
+      <MemoryRouter>
+        <SignupPage />
+      </MemoryRouter>,
+    );
   });
 
   test("allows a user to signup", async () => {
-    renderSignupPage();
-
-    await completeSignupForm();
-
-    expect(signup).toHaveBeenCalledWith("test@email.com", "1234", "testUser");
+    await completeSignupForm(true);
+    expect(signup).toHaveBeenCalledWith(
+      "test@email.com",
+      "12345678",
+      "testUser",
+    );
   });
 
   test("navigates to /login on successful signup", async () => {
-    renderSignupPage();
-
     const navigateMock = useNavigate();
-
-    await completeSignupForm();
-
+    await completeSignupForm(true);
     expect(navigateMock).toHaveBeenCalledWith("/login");
   });
 
-  test("shows an error message on unsuccessful signup", async () => {
-    renderSignupPage();
-
-    signup.mockRejectedValue(new Error("That email is already taken"));
+  test("displays error message on unsuccessful signup", async () => {
+    signup.mockRejectedValue(new Error("Error signing up"));
+    await completeSignupForm(true);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Error signing up");
     const navigateMock = useNavigate();
-
-    await completeSignupForm();
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toEqual("That email is already taken");
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  test("displays a login link", () => {
-    renderSignupPage();
+  test("displays error message when passwords do not match", async () => {
+    await completeSignupForm(false);
+    expect(screen.getByText("Passwords do not match")).toBeInTheDocument();
+    const navigateMock = useNavigate();
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(signup).not.toHaveBeenCalled();
+  });
 
-    const loginLink = screen.getByText("Log In");
-    expect(loginLink.getAttribute("href")).toEqual("/login");
+  test("displays a link to the login page", () => {
+    const loginLink = screen.getByRole("link", {
+      name: "Already have an account? Log in here",
+    });
+    expect(loginLink).toHaveAttribute("href", "/login");
   });
 });

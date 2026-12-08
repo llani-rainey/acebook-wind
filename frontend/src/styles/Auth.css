@@ -1,0 +1,122 @@
+.auth-container {
+  width: 100%;
+  max-width: 440px;
+  margin: var(--space-xl) auto;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.auth-heading {
+  margin: 0 0 var(--space-lg);
+  color: var(--color-text);
+  font-size: 1.75rem;
+  text-align: center;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.auth-form-label {
+  margin-bottom: var(--space-sm);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.auth-input-field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  margin-bottom: var(--space-md);
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  transition: border-color 150ms ease;
+}
+
+.auth-input-field::placeholder {
+  color: var(--color-text-muted);
+}
+
+.auth-input-field:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding: 12px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.auth-submit-btn:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.auth-submit-btn:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.auth-container .error-message {
+  padding: var(--space-md);
+  margin: 0 0 var(--space-md);
+  border: 1px solid var(--color-danger);
+  border-radius: 8px;
+  color: var(--color-danger);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.auth-switch-method-link {
+  display: block;
+  margin-top: var(--space-md);
+  text-align: center;
+  color: var(--color-link);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-switch-method-link:hover {
+  color: var(--color-primary-hover);
+}
+
+.auth-switch-method-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    width: calc(100% - 2rem);
+    margin: var(--space-lg) auto;
+    padding: var(--space-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-input-field,
+  .auth-submit-btn {
+    transition: none;
+  }
+}
+
