@@ -66,15 +66,17 @@ describe("Login Page", () => {
 		expect(navigateMock).toHaveBeenCalledWith("/posts");
 	});
 
-	test("navigates to /login on unsuccessful login", async () => {
+	test("shows an error message on unsuccessful login", async () => {
 		render(<LoginPage />);
 
-		login.mockRejectedValue(new Error("Error logging in"));
+		login.mockRejectedValue(new Error("Email, username or password is incorrect"));
 		const navigateMock = useNavigate();
 
 		await completeLoginForm();
 
-		expect(navigateMock).toHaveBeenCalledWith("/login");
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toEqual("Email, username or password is incorrect");
+		expect(navigateMock).not.toHaveBeenCalled();
 	});
 
 	test("passes the token to the auth context on successful login", async () => {
