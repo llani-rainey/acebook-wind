@@ -1,14 +1,25 @@
 const request = require("supertest");
+const path = require("path");
+const fs = require("fs/promises");
 
 const app = require("../../app");
 const User = require("../../models/user");
 const argon2 = require("argon2");
+const { generateToken } = require("../../lib/token");
 
 require("../mongodb_helper");
 
 describe("/users", () => {
+  const uploadedFiles = [];
+
   beforeEach(async () => {
     await User.deleteMany({});
+  });
+
+  afterAll(async () => {
+    for (const filePath of uploadedFiles) {
+      await fs.unlink(filePath).catch(() => {});
+    }
   });
 
   describe("POST, when email, username and password are provided", () => {
@@ -91,5 +102,109 @@ describe("/users", () => {
       expect(users.length).toEqual(0);
     });
   });
+
+  describe("GET /users/me", () => {
+    test("returns 200 and the current user without password when a valid token is provided", async () => {
+      const user = await User.create({
+        email: "profile@email.com",
+        password: "hashedpassword123",
+        username: "profileuser",
+      });
+      const token = generateToken(user._id);
+
+      const response = await request(app)
+        .get("/users/me")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.user.username).toBe("profileuser");
+      expect(response.body.user.email).toBe("profile@email.com");
+      expect(response.body.user.profileImage).toBe("/images/fanStock.jpg");
+      expect(response.body.user.password).toBeUndefined();
+    });
+
+    test("returns 401 when no token is provided", async () => {
+      const response = await request(app).get("/users/me");
+
+      expect(response.statusCode).toBe(401);
+    });
+  });
+
+  describe("PATCH /users/me/profile-image", () => {
+    test("uploads a valid image, saves to /uploads, and updates profileImage", async () => {
+      const user = await User.create({
+        email: "avatar@email.com",
+        password: "hashedpassword123",
+        username: "avataruser",
+      });
+      const token = generateToken(user._id);
+
+      // Minimal valid 1x1 PNG buffer
+      const validPngBuffer = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64"
+      );
+
+      const response = await request(app)
+        .patch("/users/me/profile-image")
+        .set("Authorization", `Bearer ${token}`)
+        .attach("profileImage", validPngBuffer, "avatar.png");
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.user.profileImage).toMatch(/^\/uploads\/.+\.png$/);
+      expect(response.body.user.password).toBeUndefined();
+
+      // Track file for afterAll cleanup and verify it exists on disk
+      const diskPath = path.join(process.cwd(), response.body.user.profileImage);
+      uploadedFiles.push(diskPath);
+      const stat = await fs.stat(diskPath);
+      expect(stat.isFile()).toBe(true);
+
+      // Verify DB was updated
+      const updatedUser = await User.findById(user._id);
+      expect(updatedUser.profileImage).toBe(response.body.user.profileImage);
+    });
+
+    test("returns 400 when a non-image file is uploaded", async () => {
+      const user = await User.create({
+        email: "badfile@email.com",
+        password: "hashedpassword123",
+        username: "badfileuser",
+      });
+      const token = generateToken(user._id);
+
+      const fakeImageBuffer = Buffer.from("not a real image");
+
+      const response = await request(app)
+        .patch("/users/me/profile-image")
+        .set("Authorization", `Bearer ${token}`)
+        .attach("profileImage", fakeImageBuffer, "fake.png");
+
+      expect(response.statusCode).toBe(400);
+      expect(response.body.message).toMatch(/invalid file type/i);
+    });
+
+    test("returns 400 when no file is attached", async () => {
+      const user = await User.create({
+        email: "nofile@email.com",
+        password: "hashedpassword123",
+        username: "nofileuser",
+      });
+      const token = generateToken(user._id);
+
+      const response = await request(app)
+        .patch("/users/me/profile-image")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    test("returns 401 when no token is provided", async () => {
+      const response = await request(app).patch("/users/me/profile-image");
+
+      expect(response.statusCode).toBe(401);
+    });
+  });
+
 });
 

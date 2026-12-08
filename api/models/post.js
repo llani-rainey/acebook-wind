@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const PostSchema = new mongoose.Schema({
   message: String,
   imageUrl: String,
+  author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true},
 });
 
 // We use the Schema to create the Post model. Models are classes which we can

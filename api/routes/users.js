@@ -1,9 +1,19 @@
 const express = require("express");
-
-const UsersController = require("../controllers/users");
-
 const router = express.Router();
+const UsersController = require("../controllers/users");
+const tokenChecker = require("../middleware/tokenChecker");
+const { upload, validateAndSaveImage } = require("../middleware/upload");
+
 
 router.post("/", UsersController.create);
+
+router.get("/me", tokenChecker, UsersController.getMe);
+router.patch(
+  "/me/profile-image",
+  tokenChecker,
+  upload.single("profileImage"),
+  validateAndSaveImage,
+  UsersController.updateProfileImage
+);
 
 module.exports = router;

@@ -6,6 +6,7 @@ const path = require("path");
 const app = require("../../app");
 const Post = require("../../models/post");
 const User = require("../../models/user");
+const { isLength } = require("validator");
 
 require("../mongodb_helper");
 
@@ -15,9 +16,7 @@ function createToken(userId) {
   return JWT.sign(
     {
       sub: userId,
-      // Backdate this token of 5 minutes
       iat: Math.floor(Date.now() / 1000) - 5 * 60,
-      // Set the JWT token to expire in 10 minutes
       exp: Math.floor(Date.now() / 1000) + 10 * 60,
     },
     secret
@@ -25,23 +24,26 @@ function createToken(userId) {
 }
 
 let token;
+let user;
+
 describe("/posts", () => {
-  beforeAll(async () => {
-    const user = new User({
+  beforeEach(async () => {
+    await User.deleteMany({});
+    await Post.deleteMany({});
+
+    user = new User({
       email: "post-test@test.com",
       password: "12345678",
-      username: "posttest"
+      username: "posttest",
+      profileImage: "/uploads/posttest-avatar.png",
     });
     await user.save();
-    await Post.deleteMany({});
     token = createToken(user.id);
   });
 
   afterEach(async () => {
-    // Delete any test images saved to disk during the test
     const posts = await Post.find();
     for (const post of posts) {
-      // Update `post.imageUrl` below if your schema uses `post.image`
       const imgPath = post.imageUrl || post.image;
       if (imgPath) {
         const fullPath = path.join(process.cwd(), imgPath);
@@ -50,7 +52,6 @@ describe("/posts", () => {
         }
       }
     }
-
     await User.deleteMany({});
     await Post.deleteMany({});
   });
@@ -184,8 +185,14 @@ describe("/posts", () => {
 
   describe("GET, when token is present", () => {
     test("the response code is 200", async () => {
-      const post1 = new Post({ message: "I love all my children equally" });
-      const post2 = new Post({ message: "I've never cared for GOB" });
+      const post1 = new Post({ 
+        message: "I love all my children equally", 
+        author: user._id,
+      });
+      const post2 = new Post({ 
+        message: "I've never cared for GOB",
+        author: user._id,
+       });
       await post1.save();
       await post2.save();
 
@@ -197,8 +204,8 @@ describe("/posts", () => {
     });
 
     test("returns every post in the collection", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: user._id  });
+      const post2 = new Post({ message: "hola!", author: user._id  });
       await post1.save();
       await post2.save();
 
@@ -207,16 +214,19 @@ describe("/posts", () => {
         .set("Authorization", `Bearer ${token}`);
 
       const posts = response.body.posts;
-      const firstPost = posts[0];
-      const secondPost = posts[1];
+      const messages = posts.map((p) => p.message);
+      expect(messages).toContain("howdy!");
+      expect(messages).toContain("hola!");
 
-      expect(firstPost.message).toEqual("howdy!");
-      expect(secondPost.message).toEqual("hola!");
+      expect(posts[0].author.username).toEqual("posttest");
+      expect(posts[0].author.profileImage).toEqual("/uploads/posttest-avatar.png");
+      expect(posts[0].author.password).toBeUndefined();
+      expect(posts[0].author.email).toBeUndefined();
     });
 
     test("returns a new token", async () => {
-      const post1 = new Post({ message: "First Post!" });
-      const post2 = new Post({ message: "Second Post!" });
+      const post1 = new Post({ message: "First Post!", author: user._id });
+      const post2 = new Post({ message: "Second Post!", author: user._id });
       await post1.save();
       await post2.save();
 
@@ -235,8 +245,8 @@ describe("/posts", () => {
 
   describe("GET, when token is missing", () => {
     test("the response code is 401", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: user._id  });
+      const post2 = new Post({ message: "hola!", author: user._id  });
       await post1.save();
       await post2.save();
 
@@ -246,8 +256,8 @@ describe("/posts", () => {
     });
 
     test("returns no posts", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: user._id  });
+      const post2 = new Post({ message: "hola!", author: user._id  });
       await post1.save();
       await post2.save();
 
@@ -257,8 +267,8 @@ describe("/posts", () => {
     });
 
     test("does not return a new token", async () => {
-      const post1 = new Post({ message: "howdy!" });
-      const post2 = new Post({ message: "hola!" });
+      const post1 = new Post({ message: "howdy!", author: user._id  });
+      const post2 = new Post({ message: "hola!", author: user._id  });
       await post1.save();
       await post2.save();
 
