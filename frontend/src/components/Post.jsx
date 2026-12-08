@@ -50,8 +50,9 @@ function Post({ post }) {
             </>
           )}
         </footer>
+
+        {_id && <Comments postId={_id} />}
       </div>
-      {_id && <Comments postId={_id} />}
     </article>
   );
 }
