@@ -21,8 +21,7 @@ vi.mock("../../src/services/authentication", () => {
   return { signup: signupMock };
 });
 
-// Renders the page inside a MemoryRouter, because the page now
-// contains a Link (which needs a router context).
+// Renders inside a MemoryRouter as we are testing a link
 function renderSignupPage() {
   return render(
     <MemoryRouter>
