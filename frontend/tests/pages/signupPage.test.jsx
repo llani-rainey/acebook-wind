@@ -2,16 +2,17 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
-import { useNavigate } from "react-router";
+import { MemoryRouter, useNavigate } from "react-router";
 import { signup } from "../../src/services/authentication";
 
 import { SignupPage } from "../../src/pages/Signup/SignupPage";
 
-// Mocking React Router's useNavigate function
-vi.mock("react-router", () => {
+// Mocking React Router's useNavigate function and Link component
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal();
   const navigateMock = vi.fn();
   const useNavigateMock = () => navigateMock; // Create a mock function for useNavigate
-  return { useNavigate: useNavigateMock };
+  return { ...actual, useNavigate: useNavigateMock };
 });
 
 // Mocking the signup service
@@ -19,6 +20,16 @@ vi.mock("../../src/services/authentication", () => {
   const signupMock = vi.fn();
   return { signup: signupMock };
 });
+
+// Renders the page inside a MemoryRouter, because the page now
+// contains a Link (which needs a router context).
+function renderSignupPage() {
+  return render(
+    <MemoryRouter>
+      <SignupPage />
+    </MemoryRouter>
+  );
+}
 
 // Reusable function for filling out signup form
 async function completeSignupForm() {
@@ -41,7 +52,7 @@ describe("Signup Page", () => {
   });
 
   test("allows a user to signup", async () => {
-    render(<SignupPage />);
+    renderSignupPage();
 
     await completeSignupForm();
 
@@ -49,7 +60,7 @@ describe("Signup Page", () => {
   });
 
   test("navigates to /login on successful signup", async () => {
-    render(<SignupPage />);
+    renderSignupPage();
 
     const navigateMock = useNavigate();
 
@@ -59,7 +70,7 @@ describe("Signup Page", () => {
   });
 
   test("navigates to /signup on unsuccessful signup", async () => {
-    render(<SignupPage />);
+    renderSignupPage();
 
     signup.mockRejectedValue(new Error("Error signing up"));
     const navigateMock = useNavigate();
@@ -67,5 +78,12 @@ describe("Signup Page", () => {
     await completeSignupForm();
 
     expect(navigateMock).toHaveBeenCalledWith("/signup");
+  });
+
+  test("displays a login link", () => {
+    renderSignupPage();
+
+    const loginLink = screen.getByText("Log In");
+    expect(loginLink.getAttribute("href")).toEqual("/login");
   });
 });
