@@ -68,15 +68,17 @@ describe("Signup Page", () => {
     expect(navigateMock).toHaveBeenCalledWith("/login");
   });
 
-  test("navigates to /signup on unsuccessful signup", async () => {
+  test("shows an error message on unsuccessful signup", async () => {
     renderSignupPage();
 
-    signup.mockRejectedValue(new Error("Error signing up"));
+    signup.mockRejectedValue(new Error("That email is already taken"));
     const navigateMock = useNavigate();
 
     await completeSignupForm();
 
-    expect(navigateMock).toHaveBeenCalledWith("/signup");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toEqual("That email is already taken");
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   test("displays a login link", () => {
