@@ -1,6 +1,10 @@
 import { render, screen } from "@testing-library/react";
+import { vi } from "vitest";
 
 import Post from "../../src/components/Post";
+import { getComments } from "../../src/services/comments";
+
+vi.mock("../../src/services/comments");
 
 describe("Post", () => {
   test("displays the message as an article", () => {
@@ -9,5 +13,17 @@ describe("Post", () => {
 
     const article = screen.getByRole("article");
     expect(article.textContent).toBe("test message");
+  });
+
+  test("shows a comments section for the post", async () => {
+    localStorage.setItem("token", "testToken");
+    getComments.mockResolvedValue({
+      comments: [{ _id: "c1", body: "a comment", author: { username: "alice" } }],
+      token: "newToken",
+    });
+    render(<Post post={{ _id: "123", message: "test message" }} />);
+
+    expect(await screen.findByText("a comment")).toBeTruthy();
+    expect(getComments).toHaveBeenCalledWith("testToken", "123");
   });
 });

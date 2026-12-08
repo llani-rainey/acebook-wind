@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { signup } from "../../services/authentication";
 
@@ -38,6 +38,9 @@ export function SignupPage() {
     <>
       <h2>Signup</h2>
       {error && <p role="alert">{error}</p>}
+      <p>
+        Already have an account? <Link to="/login">Log In</Link>
+      </p>
       <form onSubmit={handleSubmit}>
         <label htmlFor="email">Email:</label>
         <input
@@ -66,3 +69,4 @@ export function SignupPage() {
     </>
   );
 }
+
