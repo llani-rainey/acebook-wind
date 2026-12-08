@@ -6,12 +6,14 @@ import Post from "../../components/Post";
 import CreatePost from "../../components/CreatePost";
 import SearchBar from "../../components/SearchBar";
 import SortOptions from "../../components/SortOptions";
+import { useAuth } from "../../context/AuthContext";
 
 export function PostsPage() {
 	const [posts, setPosts] = useState([]);
 	const [search, setSearch] = useState("");
 	const [sort, setSort] = useState("newest");
 	const navigate = useNavigate();
+	const { login } = useAuth();
 
 	function fetchPosts() {
 		const token = localStorage.getItem("token");
@@ -23,7 +25,7 @@ export function PostsPage() {
 		getPosts(token)
 			.then((data) => {
 				setPosts(data.posts);
-				localStorage.setItem("token", data.token);
+				login(data.token);
 			})
 			.catch((err) => {
 				console.error(err);

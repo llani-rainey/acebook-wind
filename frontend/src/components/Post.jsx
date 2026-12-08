@@ -1,5 +1,5 @@
-import React from 'react';
 import './Post.css'; 
+import Comments from './Comments';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL 
 const DEFAULT_AVATAR = "/images/fanStock.jpg"
@@ -51,6 +51,7 @@ function Post({ post }) {
           )}
         </footer>
       </div>
+      {_id && <Comments postId={_id} />}
     </article>
   );
 }

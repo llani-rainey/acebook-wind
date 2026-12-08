@@ -3,7 +3,6 @@ import { RouterProvider } from "react-router/dom";
 
 import "./App.css";
 import { AuthProvider } from "./context/AuthContext";
-import { HomePage } from "./pages/Home/HomePage";
 import { LoginPage } from "./pages/Login/LoginPage";
 import { SignupPage } from "./pages/Signup/SignupPage";
 import { PostsPage } from "./pages/Posts/PostsPage";
@@ -12,13 +11,17 @@ import { ProfilePage } from "./pages/Profile/ProfilePage";
 import { NewsPage } from "./pages/News/NewsPage";
 import { MainLayout } from "./layouts/MainLayout";
 import { RootLayout } from "./layouts/RootLayout";
+import { HomeRedirect } from "./pages/Home/HomeRedirect";
 
 // docs: https://reactrouter.com/start/data/routing
 const router = createBrowserRouter([
 	{
 		element: <RootLayout />,
 		children: [
-			{ path: "/", element: <HomePage /> },
+			{ 
+				path: "/", 
+				element: <HomeRedirect /> 
+			},
 			{
 				path: "/login",
 				element: <LoginPage />,
@@ -61,3 +64,4 @@ function App() {
 }
 
 export default App;
+

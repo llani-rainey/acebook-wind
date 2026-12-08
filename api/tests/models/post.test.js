@@ -1,5 +1,6 @@
 require("../mongodb_helper");
-const mongoose = require("mongoose")
+
+const mongoose = require("mongoose");
 const Post = require("../../models/post");
 
 describe("Post model", () => {
@@ -18,8 +19,10 @@ describe("Post model", () => {
   });
 
   it("can save a post", async () => {
-    const authorId = new mongoose.Types.ObjectId();
-    const post = new Post({ message: "some message", author: authorId });
+    const post = new Post({
+      message: "some message",
+      author: new mongoose.Types.ObjectId(),
+    });
 
     await post.save();
     const posts = await Post.find();
@@ -31,5 +34,45 @@ describe("Post model", () => {
     const post = new Post({ message: "post without author" });
 
     await expect(post.save()).rejects.toThrow(/author.*required/i);
+  });
+
+  it("rejects a post without an author", async () => {
+    const post = new Post({
+      message: "Hi",
+    });
+    await expect(post.save()).rejects.toThrow("Author is required");
+  });
+
+  it("rejects a post without a message", async () => {
+    const post = new Post({
+      author: new mongoose.Types.ObjectId(),
+    });
+    await expect(post.save()).rejects.toThrow("Message is required");
+  });
+
+  it("rejects a message over 500 characters", async () => {
+    const post = new Post({
+      author: new mongoose.Types.ObjectId(),
+      message: "a".repeat(501),
+    });
+    await expect(post.save()).rejects.toThrow(
+      "Message must be 500 characters or less",
+    );
+  });
+
+  it("defaults likes to an empty array", () => {
+    const post = new Post({
+      message: "some message",
+      author: new mongoose.Types.ObjectId(),
+    });
+    expect(post.likes).toHaveLength(0);
+  });
+
+  it("trims whitespace from the message", () => {
+    const post = new Post({
+      message: "   hello   ",
+      author: new mongoose.Types.ObjectId(),
+    });
+    expect(post.message).toEqual("hello");
   });
 });

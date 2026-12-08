@@ -28,7 +28,7 @@ vi.mock("../../src/context/AuthContext", () => ({
 describe("Posts Page", () => {
 	beforeEach(() => {
 		window.localStorage.removeItem("token");
-		useAuth.mockReturnValue({ logout: vi.fn() });
+		useAuth.mockReturnValue({ logout: vi.fn(), login: vi.fn() });
 	});
 
 	test("It displays posts from the backend", async () => {
@@ -123,5 +123,21 @@ describe("Posts Page", () => {
 		expect(posts[0].textContent).toContain("three likes");
 		expect(posts[1].textContent).toContain("one like");
 		expect(posts[2].textContent).toContain("no likes");
+	});
+
+	test("It saves the refreshed token through the auth context", async () => {
+		window.localStorage.setItem("token", "testToken");
+		const loginMock = vi.fn();
+		useAuth.mockReturnValue({ login: loginMock });
+
+		getPosts.mockResolvedValue({
+			posts: [{ _id: "1", message: "hello" }],
+			token: "newToken",
+		});
+
+		render(<PostsPage />);
+		await screen.findByRole("article");
+
+		expect(loginMock).toHaveBeenCalledWith("newToken");
 	});
 });
