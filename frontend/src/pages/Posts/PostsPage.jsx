@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 
-import { getPosts } from "../../services/posts";
+import { getPosts, toggleLike } from "../../services/posts";
+import { useAuth } from "../../context/AuthContext";
+
 import Post from "../../components/Post";
 import CreatePost from "../../components/CreatePost";
 import SearchBar from "../../components/SearchBar";
@@ -13,22 +15,22 @@ export function PostsPage() {
 	const [sort, setSort] = useState("newest");
 	const navigate = useNavigate();
 
-	function fetchPosts() {
-		const token = localStorage.getItem("token");
+	const { token, login } = useAuth();
+
+	async function fetchPosts() {
 		if (!token) {
 			navigate("/login");
 			return;
 		}
 
-		getPosts(token)
-			.then((data) => {
-				setPosts(data.posts);
-				localStorage.setItem("token", data.token);
-			})
-			.catch((err) => {
-				console.error(err);
-				navigate("/login");
-			});
+		try {
+			const data = await getPosts(token);
+			setPosts(data.posts);
+			login(data.token);
+		} catch (err) {
+			console.error(err);
+			navigate("/login");
+		}
 	}
 
 	useEffect(() => {
@@ -48,6 +50,20 @@ export function PostsPage() {
 		return sort === "newest" ? timeB - timeA : timeA - timeB;
 	});
 
+	async function handleLike(postId) {
+		try {
+			const data = await toggleLike(token, postId);
+
+			setPosts((currentPosts) =>
+				currentPosts.map((post) => (post._id === postId ? data.post : post)),
+			);
+
+			login(data.token);
+		} catch (err) {
+			console.error("Unable to toggle like:", err);
+		}
+	}
+
 	return (
 		<>
 			<h2>Posts</h2>
@@ -56,7 +72,7 @@ export function PostsPage() {
 			<SortOptions value={sort} onChange={setSort} />
 			<div className="posts" role="feed">
 				{sortedPosts.map((post) => (
-					<Post post={post} key={post._id} />
+					<Post key={post._id} post={post} onLike={handleLike} />
 				))}
 			</div>
 		</>
