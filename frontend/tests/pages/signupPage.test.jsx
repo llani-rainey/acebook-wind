@@ -75,7 +75,7 @@ describe("Signup Page", () => {
   test("displays error message on unsuccessful signup", async () => {
     signup.mockRejectedValue(new Error("Error signing up"));
     await completeSignupForm(true);
-    expect(screen.getByText("Error signing up")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Error signing up");
     const navigateMock = useNavigate();
     expect(navigateMock).not.toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe("Signup Page", () => {
     expect(signup).not.toHaveBeenCalled();
   });
 
-  test("link to signup redirects to /signup", async () => {
+  test("displays a link to the login page", () => {
     const loginLink = screen.getByRole("link", {
       name: "Already have an account? Log in here",
     });

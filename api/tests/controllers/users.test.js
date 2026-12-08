@@ -91,5 +91,62 @@ describe("/users", () => {
       expect(users.length).toEqual(0);
     });
   });
+  
+  describe("POST, when a field is missing", () => {
+    test("says which details are needed", async () => {
+      const response = await request(app)
+        .post("/users")
+        .send({ email: "bob@example.com", password: "1234" });
+
+      expect(response.body.message).toEqual(
+        "Please fill in your email, username and password"
+      );
+    });
+  });
+
+  describe("POST, when the details break a rule", () => {
+    test("responds with a 400 and the reason", async () => {
+      const response = await request(app)
+        .post("/users")
+        .send({ email: "rules@example.com", password: "1234", username: "ab" });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.body.message).toEqual(
+        "Username must be at least 3 characters"
+      );
+    });
+  });
+
+  describe("POST, when the email is already taken", () => {
+    test("responds with a 409 and says the email is taken", async () => {
+      await User.init();
+      await request(app)
+        .post("/users")
+        .send({ email: "dupe@example.com", password: "1234", username: "firstuser" });
+
+      const response = await request(app)
+        .post("/users")
+        .send({ email: "dupe@example.com", password: "1234", username: "seconduser" });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.body.message).toEqual("That email is already taken");
+    });
+  });
+
+  describe("POST, when the username is already taken", () => {
+    test("responds with a 409 and says the username is taken", async () => {
+      await User.init();
+      await request(app)
+        .post("/users")
+        .send({ email: "first@example.com", password: "1234", username: "sameuser" });
+
+      const response = await request(app)
+        .post("/users")
+        .send({ email: "second@example.com", password: "1234", username: "sameuser" });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.body.message).toEqual("That username is already taken");
+    });
+  });
 });
 

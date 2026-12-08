@@ -94,7 +94,9 @@ Create a file `api/.env` with the following contents:
 MONGODB_URL="mongodb://0.0.0.0/acebook"
 NODE_ENV="development"
 JWT_SECRET="secret"
+NEWS_API_SECRET="ask-the-team-for-the-key"
 ```
+`NEWS_API_SECRET` is the NewsAPI key the News page uses. Ask the team for it, and never commit the real key.
 
 For an explanation of these environment variables, see the documentation.
 

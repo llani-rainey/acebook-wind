@@ -15,7 +15,12 @@ export async function login(identifier, password) {
     body: JSON.stringify(payload),
   };
 
-  const response = await fetch(`${BACKEND_URL}/tokens`, requestOptions);
+  let response;
+  try {
+    response = await fetch(`${BACKEND_URL}/tokens`, requestOptions);
+  } catch {
+    throw new Error("Something went wrong, please try again");
+  }
 
   // docs: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/201
   if (response.status === 201) {
@@ -45,14 +50,18 @@ export async function signup(email, password, username) {
     body: JSON.stringify(payload),
   };
 
-  let response = await fetch(`${BACKEND_URL}/users`, requestOptions);
+  let response;
+  try {
+    response = await fetch(`${BACKEND_URL}/users`, requestOptions);
+  } catch {
+    throw new Error("Something went wrong, please try again");
+  }
 
   // docs: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/201
   if (response.status === 201) {
     return;
-  } else {
-    throw new Error(
-      `Received status ${response.status} when signing up. Expected 201`,
-    );
   }
+
+  const data = await response.json().catch(() => ({}));
+  throw new Error(data.message || "Something went wrong, please try again");
 }

@@ -8,6 +8,7 @@
     "start:test": "node --env-file-if-exists=.env.test index.js",
     "dev": "node --env-file-if-exists=.env --watch index.js",
     "dev:test": "node --env-file-if-exists=.env.test --watch index.js",
+    "seed": "node --env-file=.env db/seed.js",
     "test": "vitest",
     "test:e2e": "playwright test"
   },
