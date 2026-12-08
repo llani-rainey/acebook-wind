@@ -1,17 +1,12 @@
-// Seeds the DEV database with sample users, posts and comments so the app
-// has something to show. Run from api/ with:  npm run seed
-//
-// WARNING: this wipes the users, posts and comments collections first.
-// Tests never rely on this data - each test creates its own.
-
 const mongoose = require("mongoose");
 const argon2 = require("argon2");
 const { connectToDatabase } = require("./db");
 const User = require("../models/user");
 const Post = require("../models/post");
 const Comment = require("../models/comment");
+const { post } = require("../app");
 
-// Every seed user gets this password so the team can log in as any of them.
+// Every seed user gets this password
 const SEED_PASSWORD = "password123";
 
 // Usernames must be lowercase letters, numbers or underscores (see models/user.js).
@@ -165,7 +160,8 @@ const usersData = [
 const postsData = [
   /* 0 */ {
     author: "desk_debbie",
-    message: "Huge thanks to everyone who's followed me. I really couldn't do this without my fans.",
+    message:
+      "Huge thanks to everyone who's followed me. I really couldn't do this without my fans.",
     likes: ["handheld_hana", "ceiling_cyril", "tower_terry", "box_bertie"],
   },
   /* 1 */ {
@@ -175,7 +171,8 @@ const postsData = [
   },
   /* 2 */ {
     author: "tower_terry",
-    message: "Feeling a bit run down lately. Think I need to change my filter on life.",
+    message:
+      "Feeling a bit run down lately. Think I need to change my filter on life.",
     likes: [],
   },
   /* 3 */ {
@@ -185,12 +182,14 @@ const postsData = [
   },
   /* 4 */ {
     author: "bladeless_bianca",
-    message: "People keep asking where my blades are. Rude. I'm just built different.",
+    message:
+      "People keep asking where my blades are. Rude. I'm just built different.",
     likes: ["tower_terry", "handheld_hana"],
   },
   /* 5 */ {
     author: "handheld_hana",
-    message: "Festival this weekend! Fully charged and ready to blow some minds.",
+    message:
+      "Festival this weekend! Fully charged and ready to blow some minds.",
     likes: ["desk_debbie", "ceiling_cyril"],
   },
   /* 6 */ {
@@ -200,7 +199,8 @@ const postsData = [
   },
   /* 7 */ {
     author: "ceiling_cyril",
-    message: "Winter's coming. Anyone else get switched off for six months? Asking for a friend.",
+    message:
+      "Winter's coming. Anyone else get switched off for six months? Asking for a friend.",
     likes: ["tower_terry"],
   },
   /* 8 */ {
@@ -211,7 +211,13 @@ const postsData = [
   /* 9 */ {
     author: "turbine_tom",
     message: "Powered a small village today. What did you lot do?",
-    likes: ["industrial_ivan", "pedestal_pete", "window_wendy", "cpu_cass", "box_bertie"],
+    likes: [
+      "industrial_ivan",
+      "pedestal_pete",
+      "window_wendy",
+      "cpu_cass",
+      "box_bertie",
+    ],
   },
   /* 10 */ {
     author: "cpu_cass",
@@ -220,12 +226,14 @@ const postsData = [
   },
   /* 11 */ {
     author: "folding_fiona",
-    message: "No plug, no battery, no problem. Some of us still believe in hand-crafted breezes.",
+    message:
+      "No plug, no battery, no problem. Some of us still believe in hand-crafted breezes.",
     likes: ["vintage_vera"],
   },
   /* 12 */ {
     author: "misting_milo",
-    message: "Sorry to whoever was standing right in front of me at the beer garden.",
+    message:
+      "Sorry to whoever was standing right in front of me at the beer garden.",
     likes: ["window_wendy", "handheld_hana"],
   },
   /* 13 */ {
@@ -235,7 +243,8 @@ const postsData = [
   },
   /* 14 */ {
     author: "vintage_vera",
-    message: "Back in my day we didn't have remote controls. You walked over and pulled the chain.",
+    message:
+      "Back in my day we didn't have remote controls. You walked over and pulled the chain.",
     likes: ["folding_fiona", "box_bertie", "ceiling_cyril"],
   },
   /* 15 */ {
@@ -245,7 +254,8 @@ const postsData = [
   },
   /* 16 */ {
     author: "industrial_ivan",
-    message: "Someone left the warehouse door open and now there are pallets in the car park. Not my fault.",
+    message:
+      "Someone left the warehouse door open and now there are pallets in the car park. Not my fault.",
     likes: ["turbine_tom", "misting_milo", "attic_archie"],
   },
   /* 17 */ {
@@ -259,23 +269,55 @@ const postsData = [
 const commentsData = [
   { post: 0, author: "handheld_hana", body: "I'm literally your biggest fan" },
   { post: 0, author: "ceiling_cyril", body: "Blown away by this" },
-  { post: 2, author: "bladeless_bianca", body: "Have you tried turning yourself off and on again?" },
-  { post: 3, author: "box_bertie", body: "The smoke alarm has been talking about you behind your back again" },
-  { post: 4, author: "extractor_ed", body: "Blade Runner? More like Blade None-er" },
+  {
+    post: 2,
+    author: "bladeless_bianca",
+    body: "Have you tried turning yourself off and on again?",
+  },
+  {
+    post: 3,
+    author: "box_bertie",
+    body: "The smoke alarm has been talking about you behind your back again",
+  },
+  {
+    post: 4,
+    author: "extractor_ed",
+    body: "Blade Runner? More like Blade None-er",
+  },
   { post: 5, author: "desk_debbie", body: "Have a breeze of a time!" },
   { post: 6, author: "tower_terry", body: "Finally, our time to shine" },
   { post: 7, author: "tower_terry", body: "Same. See you in May" },
   { post: 7, author: "heater_hattie", body: "Don't worry, I'll cover for you" },
   { post: 8, author: "box_bertie", body: "Traitor" },
-  { post: 8, author: "ceiling_cyril", body: "Some of us have reversible blades, Hattie" },
+  {
+    post: 8,
+    author: "ceiling_cyril",
+    body: "Some of us have reversible blades, Hattie",
+  },
   { post: 9, author: "folding_fiona", body: "Show off" },
   { post: 9, author: "usb_uma", body: "I powered a phone to 12% once" },
-  { post: 10, author: "extractor_ed", body: "I feel this on a spiritual level" },
-  { post: 11, author: "industrial_ivan", body: "Respect. Couldn't be me though" },
+  {
+    post: 10,
+    author: "extractor_ed",
+    body: "I feel this on a spiritual level",
+  },
+  {
+    post: 11,
+    author: "industrial_ivan",
+    body: "Respect. Couldn't be me though",
+  },
   { post: 12, author: "window_wendy", body: "It was me. I'm still drying off" },
   { post: 14, author: "turbine_tom", body: "Okay boomer" },
-  { post: 15, author: "clip_clara", body: "Not one like. Fine. I'm still attached to you all" },
-  { post: 16, author: "attic_archie", body: "Heard the whole thing from up here" },
+  {
+    post: 15,
+    author: "clip_clara",
+    body: "Not one like. Fine. I'm still attached to you all",
+  },
+  {
+    post: 16,
+    author: "attic_archie",
+    body: "Heard the whole thing from up here",
+  },
   { post: 17, author: "cpu_cass", body: "Same, but I get louder first" },
 ];
 
@@ -283,7 +325,9 @@ async function seed() {
   // Safety guard: never seed the test database (tests wipe it anyway, and
   // seeding it would hide tests that wrongly depend on existing data).
   if (process.env.MONGODB_URL?.includes("test")) {
-    throw new Error("Refusing to seed: MONGODB_URL looks like the test database");
+    throw new Error(
+      "Refusing to seed: MONGODB_URL looks like the test database",
+    );
   }
 
   await connectToDatabase();
@@ -292,28 +336,40 @@ async function seed() {
   await Post.deleteMany({});
   await Comment.deleteMany({});
 
-  // ---- 1. Users ----------------------------------------------------------
-  // Goal: save every user in usersData with a HASHED password, and build a
-  // lookup object from username -> saved user, e.g. { alice: <User>, ... }
-  // Look at controllers/users.js to see how a password gets hashed.
+  //usersByName is now a dictionary with all users where k:v is username: userObject
+  //i.e usersByName[misting_milo] will return the misting_milo userObject
   const usersByName = {};
-  // TODO(human): loop over usersData, hash SEED_PASSWORD, create + save each
-  // user, and store it in usersByName under its username.
+  for (const userData of usersData) {
+    const hashedPassword = await argon2.hash(SEED_PASSWORD);
+    const user = new User({ ...userData, password: hashedPassword });
+    await user.save();
+    usersByName[user.username] = user;
+  }
 
-  // ---- 2. Posts ----------------------------------------------------------
-  // Goal: save every post with `author` and `likes` as user _ids, not names.
-  // Keep the saved posts in order so comments can find them by index.
   const posts = [];
-  // TODO(human): loop over postsData. Turn the author name into an _id using
-  // usersByName, and turn each name in likes into an _id too (.map is handy).
-  // Save the post and push it into posts.
+  for (const postData of postsData) {
+    const post = new Post({
+      ...postData,
+      author: usersByName[postData.author]._id,
+      likes: postData.likes.map((username) => usersByName[username]._id),
+    });
+    await post.save();
+    posts.push(post);
+  }
 
-  // ---- 3. Comments -------------------------------------------------------
-  // TODO(human): same idea - for each item in commentsData, look up the post
-  // (posts[item.post]) and author, then create + save the comment.
+  const comments = [];
+  for (const commentData of commentsData) {
+    const comment = new Comment({
+      ...commentData,
+      post: posts[commentData.post]._id,
+      author: usersByName[commentData.author]._id,
+    });
+    await comment.save();
+    comments.push(comment);
+  }
 
   console.log(
-    `Seeded ${Object.keys(usersByName).length} users, ${posts.length} posts. ` +
+    `Seeded ${Object.keys(usersByName).length} users, ${posts.length} posts, ${comments.length} comments. ` +
       `Log in with any username and password "${SEED_PASSWORD}".`,
   );
 }
