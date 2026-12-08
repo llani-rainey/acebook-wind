@@ -85,6 +85,14 @@ describe("authentication service", () => {
         "Please enter your email or username and password"
       );
     });
+
+    test("throws a clear message when the server can't be reached", async () => {
+      fetch.mockRejectOnce(new Error("Failed to fetch"));
+
+      await expect(login("testUser", "1234")).rejects.toThrow(
+        "Something went wrong, please try again"
+      );
+    });
   });
 
   describe("signup", () => {
@@ -144,7 +152,23 @@ describe("authentication service", () => {
       // Check that an error was thrown, and that it has the right message
       expect(error).toBeDefined();
       expect(error.message).toEqual(
-        "Received status 400 when signing up. Expected 201"
+        "User already exists"
+      );
+    });
+
+    test("throws a clear message when the server can't be reached", async () => {
+      fetch.mockRejectOnce(new Error("Failed to fetch"));
+
+      await expect(signup("test@testEmail.com", "12345678", "testuser")).rejects.toThrow(
+        "Something went wrong, please try again"
+      );
+    });
+
+    test("falls back to a general message if the backend sends none", async () => {
+      fetch.mockResponseOnce("", { status: 500 });
+
+      await expect(signup("test@testEmail.com", "12345678", "testuser")).rejects.toThrow(
+        "Something went wrong, please try again"
       );
     });
   });
