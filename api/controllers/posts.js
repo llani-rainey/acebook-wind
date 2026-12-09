@@ -1,4 +1,5 @@
 const Post = require("../models/post");
+const Comment = require("../models/comment");
 const { generateToken } = require("../lib/token");
 
 async function getAllPosts(req, res) {
@@ -34,6 +35,8 @@ async function createPost(req, res) {
 async function deletePost(req, res) {
   // requireOwner has already found the post and checked ownership (req.doc) 
   await req.doc.deleteOne();
+  // also remove every comment that belongs to this post, so none are left pointing at nothing
+  await Comment.deleteMany({ post: req.doc._id });
 
   const newToken = generateToken(req.user_id);
   res.status(200).json({ message: "Post deleted", token: newToken });

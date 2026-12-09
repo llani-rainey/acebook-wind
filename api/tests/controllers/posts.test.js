@@ -6,6 +6,7 @@ const path = require("path");
 const app = require("../../app");
 const Post = require("../../models/post");
 const User = require("../../models/user");
+const Comment = require("../../models/comment");
 const { isLength } = require("validator");
 const mongoose = require("mongoose");
 
@@ -32,6 +33,7 @@ describe("/posts", () => {
   beforeEach(async () => {
     await User.deleteMany({});
     await Post.deleteMany({});
+    await Comment.deleteMany({});
 
     user = new User({
       email: "post-test@test.com",
@@ -39,7 +41,7 @@ describe("/posts", () => {
       username: "posttest",
       profileImage: "/uploads/posttest-avatar.png",
     });
-    
+
     await user.save();
     userId = user._id;
     await Post.deleteMany({});
@@ -64,7 +66,6 @@ describe("/posts", () => {
 
   describe("POST, when a valid token is present", () => {
     test("responds with a 201", async () => {
-      
       const response = await request(app)
         .post("/posts")
         .set("Authorization", `Bearer ${token}`)
@@ -123,7 +124,7 @@ describe("/posts", () => {
     test("creates a post with a valid image attachment", async () => {
       const validPngBuffer = Buffer.from(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-        "base64"
+        "base64",
       );
       const response = await request(app)
         .post("/posts")
@@ -234,7 +235,6 @@ describe("/posts", () => {
 
   describe("GET, when token is present", () => {
     test("the response code is 200", async () => {
-
       const post1 = new Post({
         message: "I love all my children equally",
         author: userId,
@@ -255,7 +255,6 @@ describe("/posts", () => {
     });
 
     test("returns every post in the collection", async () => {
-
       const post1 = new Post({ message: "howdy!", author: userId });
       const post2 = new Post({ message: "hola!", author: userId });
 
@@ -272,13 +271,14 @@ describe("/posts", () => {
       expect(messages).toContain("hola!");
 
       expect(posts[0].author.username).toEqual("posttest");
-      expect(posts[0].author.profileImage).toEqual("/uploads/posttest-avatar.png");
+      expect(posts[0].author.profileImage).toEqual(
+        "/uploads/posttest-avatar.png",
+      );
       expect(posts[0].author.password).toBeUndefined();
       expect(posts[0].author.email).toBeUndefined();
     });
 
     test("returns a new token", async () => {
-
       const post1 = new Post({ message: "First Post!", author: userId });
       const post2 = new Post({ message: "Second Post!", author: userId });
 
@@ -300,7 +300,6 @@ describe("/posts", () => {
 
   describe("GET, when token is missing", () => {
     test("the response code is 401", async () => {
-
       const post1 = new Post({ message: "howdy!", author: userId });
       const post2 = new Post({ message: "hola!", author: userId });
 
@@ -357,15 +356,50 @@ describe("/posts", () => {
         username: "otherUser",
       });
       await otherUser.save();
-      const otherToken = createToken(otherUser.id)
-
+      const otherToken = createToken(otherUser.id);
 
       const response = await request(app)
         .delete(`/posts/${post.id}`)
-        .set("Authorization", `Bearer ${otherToken}`)
+        .set("Authorization", `Bearer ${otherToken}`);
 
       expect(response.status).toEqual(403);
       expect(await Post.countDocuments()).toEqual(1);
-    })
-  })
+    });
+    test("responds with a 404 when trying to delete a post that doesn't exist", async () => {
+      // a random valid-shaped id that was never saved, so no post has it
+      // valid shape so it gets past the id check and reaches the "does it exist?" lookup
+      // only need a value for the URL; saving anything would make the post exist
+      const missingId = new mongoose.Types.ObjectId();
+
+      const response = await request(app)
+        .delete(`/posts/${missingId}`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(404);
+    });
+
+    test("responds with a 404 when the post id is invalid", async () => {
+      // not a valid MongoDB id shape, so it's rejected before any DB lookup
+      const response = await request(app)
+        .delete("/posts/not-a-real-id")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(404);
+    });
+
+    test("deletes the post's comments too", async () => {
+      const post = new Post({ message: "test", author: userId });
+      await post.save();
+      const comment = new Comment({ body: "nice fan", author: userId, post: post._id });
+      await comment.save();
+      expect(await Comment.countDocuments()).toEqual(1);
+
+      const response = await request(app)
+        .delete(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+      expect(await Comment.countDocuments()).toEqual(0);
+    });
+  });
 });
