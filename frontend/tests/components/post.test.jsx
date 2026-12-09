@@ -1,6 +1,6 @@
-
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 
 import Post from "../../src/components/Post";
@@ -19,7 +19,10 @@ describe("Post", () => {
   test("displays the message as an article", () => {
     const testPost = { _id: "123", message: "test message" };
 
-    render(<Post post={testPost} />);
+    render(
+    <MemoryRouter>
+      <Post post={testPost} />
+    </MemoryRouter>);
 
     const article = screen.getByRole("article");
     expect(article.textContent).toContain("test message");
@@ -35,7 +38,10 @@ describe("Post", () => {
       },
     };
 
-    render(<Post post={testPost} />);
+    render(
+    <MemoryRouter>
+      <Post post={testPost} />
+    </MemoryRouter>);
 
     expect(screen.getByText("sarah")).not.toBeNull();
     expect(screen.getByText("hello with avatar")).not.toBeNull();
@@ -47,7 +53,10 @@ describe("Post", () => {
   test("falls back to the default stock avatar and Unknown User when author is missing", () => {
     const testPost = { _id: "125", message: "legacy post" };
 
-    render(<Post post={testPost} />);
+    render(
+    <MemoryRouter>
+      <Post post={testPost} />
+    </MemoryRouter>);
 
     expect(screen.getByText("Unknown User")).not.toBeNull();
 
@@ -59,7 +68,10 @@ describe("Post", () => {
     const onLike = vi.fn();
     const post = { _id: "post123", message: "Hello", likes: [] };
 
-    render(<Post post={post} onLike={onLike} />);
+    render(
+    <MemoryRouter>
+      <Post post={post} onLike={onLike} />
+    </MemoryRouter>);
 
     await userEvent.click(
       screen.getByRole("button", { name: "Like post" })
@@ -78,8 +90,11 @@ describe("Post", () => {
       token: "newToken",
     });
 
-    render(<Post post={{ _id: "123", message: "test message" }} />);
-
+    render(
+    <MemoryRouter>
+      <Post post={{ _id: "123", message: "test message" }}  />
+    </MemoryRouter>);
+    
     expect(await screen.findByText("a comment")).toBeTruthy();
     expect(getComments).toHaveBeenCalledWith("testToken", "123");
   });
@@ -98,7 +113,10 @@ describe("Post", () => {
       },
     };
 
-    render(<Post post={testPost} now={now} />);
+    render(
+    <MemoryRouter>
+      <Post post={testPost} now={now} />
+    </MemoryRouter>);
 
     const timestamp = screen.getByText("5 minutes ago");
 
