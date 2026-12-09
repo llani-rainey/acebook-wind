@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useAuth } from "../../context/AuthContext";
 import LogoutButton from "../LogoutButton";
 import "./NavBar.css";
@@ -7,6 +7,8 @@ import { faHouse, faFan } from "@fortawesome/free-solid-svg-icons";
 
 function NavBar() {
 	const { isLoggedIn } = useAuth();
+	const { pathname } = useLocation();
+
 	return (
 		<div className="navbar">
 			<div className="logo_container">
@@ -18,15 +20,17 @@ function NavBar() {
 				</Link>
 			</div>
 			<div className="nav_links_container">
-				<Link to="/posts">
-					<FontAwesomeIcon icon={faHouse} size="2x" />
-				</Link>
 				{isLoggedIn ? (
-					<LogoutButton />
+					<>
+						<Link to="/posts">
+							<FontAwesomeIcon icon={faHouse} size="2x" />
+						</Link>
+						<LogoutButton />
+					</>
 				) : (
 					<>
-						<Link to="/signup">Sign up</Link>
-						<Link to="/login">Log in</Link>
+						{pathname !== "/signup" && <Link to="/signup">Sign up</Link>}
+						{pathname !== "/login" && <Link to="/login">Log in</Link>}
 					</>
 				)}
 			</div>
