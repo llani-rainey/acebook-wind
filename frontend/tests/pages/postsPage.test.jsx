@@ -174,4 +174,24 @@ describe("Posts Page", () => {
 		expect(toggleLike).toHaveBeenCalledWith("testToken", "post123");
 		expect(mockLogin).toHaveBeenCalledWith("newerToken");
 	});
+
+	test("It increases the like count after a post is liked", async () => {
+		getPosts.mockResolvedValue({
+			posts: [{ _id: "post123", message: "Hello", likes: ["user-2"] }],
+			token: "newToken",
+		});
+		toggleLike.mockResolvedValue({
+			post: { _id: "post123", message: "Hello", likes: ["user-2", "user-1"] },
+			token: "newerToken",
+		});
+
+		render(<PostsPage />);
+
+		expect(await screen.findByText("1")).toBeTruthy();
+
+		await userEvent.click(screen.getByRole("button", { name: "Like post" }));
+
+		expect(await screen.findByText("2")).toBeTruthy();
+		expect(screen.queryByText("1")).toBeNull();
+	});
 });
