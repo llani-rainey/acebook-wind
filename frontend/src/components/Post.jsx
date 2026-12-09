@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { faHeart as solidHeart } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "../context/AuthContext";
+import Comments from "../components/Comments";
 import "./Post.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -25,7 +26,7 @@ function LikeButton({ post, currentUserId, onLike }) {
 }
 
 function Post({ post, onLike }) {
-	const { _id, message, imageUrl, author, createdAt } = post;
+	const { _id, message, imageUrl, author } = post;
 	const { userId } = useAuth();
 	const avatarSrc = author?.profileImage?.startsWith("/uploads")
 		? `${BACKEND_URL}${author.profileImage}`
