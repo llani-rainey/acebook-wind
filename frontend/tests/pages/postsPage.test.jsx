@@ -137,6 +137,21 @@ describe("Posts Page", () => {
 		expect(posts[2].textContent).toContain("no likes");
 	});
 
+	test("It saves the refreshed token through the auth context", async () => {
+		const loginMock = vi.fn();
+		useAuth.mockReturnValue({ token: "testToken", login: loginMock });
+
+		getPosts.mockResolvedValue({
+			posts: [{ _id: "1", message: "hello" }],
+			token: "newToken",
+		});
+
+		render(<PostsPage />);
+		await screen.findByRole("article");
+
+		expect(loginMock).toHaveBeenCalledWith("newToken");
+	});
+
 	test("It shows the unlike button after a post is liked", async () => {
 		getPosts.mockResolvedValue({
 			posts: [{ _id: "post123", message: "Hello", likes: [] }],
