@@ -61,4 +61,32 @@ describe("Post", () => {
     expect(await screen.findByText("a comment")).toBeTruthy();
     expect(getComments).toHaveBeenCalledWith("testToken", "123");
   });
+
+    test("displays how long ago the post was created", () => {
+    const now = new Date("2026-12-09T10:00:00Z").getTime();
+    const createdAt = new Date(now - 5 * 60 * 1000).toISOString();
+
+    const testPost = {
+      _id: "126",
+      message: "A post with a timestamp",
+      createdAt,
+      author: {
+        username: "sarah",
+        profileImage: "/images/fanStock.jpg",
+      },
+    };
+
+    render(<Post post={testPost} now={now} />);
+
+    const timestamp = screen.getByText("5 minutes ago");
+
+    expect(timestamp).not.toBeNull();
+    expect(timestamp.tagName).toBe("TIME");
+    expect(timestamp.getAttribute("datetime")).toBe(createdAt);
+    expect(timestamp.getAttribute("title")).toBe(
+      new Date(createdAt).toLocaleString()
+    );
+  });
+  
 });
+

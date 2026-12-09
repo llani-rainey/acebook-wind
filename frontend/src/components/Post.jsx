@@ -1,15 +1,22 @@
 import './Post.css'; 
 import Comments from './Comments';
+import { formatTimeAgo } from '../utils/formatTimeAgo';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL 
 const DEFAULT_AVATAR = "/images/fanStock.jpg"
 
 
-function Post({ post }) {
+function Post({ post, now }) {
   const { message, imageUrl, author, createdAt, _id } = post;
+  const timeAgo = formatTimeAgo(createdAt, now);
   const avatarSrc = author?.profileImage?.startsWith("/uploads")
     ? `${BACKEND_URL}${author.profileImage}`
     : author?.profileImage || DEFAULT_AVATAR;
+
+  console.log("Post data:", post);
+  console.log("Created at:", createdAt);
+  console.log("Now:", now);
+  console.log("Time ago:", timeAgo);
 
   return (
     <article className="post-card" style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
@@ -46,7 +53,12 @@ function Post({ post }) {
           {true && (
             <>
               <span>·</span>
-              <span className="post-date">timestamp</span>
+              <time 
+                className="post-date" 
+                dateTime={createdAt}
+                title={new Date(createdAt).toLocaleString()}>
+                  {timeAgo}
+              </time>
             </>
           )}
         </footer>
