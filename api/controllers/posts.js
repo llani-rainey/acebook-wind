@@ -52,6 +52,7 @@ async function toggleLike(req, res) {
 	}
 
 	await post.save();
+	await post.populate("author", "username profileImage");
 
 	const newToken = generateToken(req.user_id);
 	res.status(200).json({ post: post, token: newToken });

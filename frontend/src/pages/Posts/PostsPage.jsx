@@ -55,7 +55,9 @@ export function PostsPage() {
 			const data = await toggleLike(token, postId);
 
 			setPosts((currentPosts) =>
-				currentPosts.map((post) => (post._id === postId ? data.post : post)),
+				currentPosts.map((post) =>
+					post._id === postId ? { ...post, likes: data.post.likes } : post,
+				),
 			);
 
 			login(data.token);

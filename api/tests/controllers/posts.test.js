@@ -399,5 +399,20 @@ describe("/posts", () => {
 			const unchangedPost = await Post.findById(post.id);
 			expect(unchangedPost.likes).toHaveLength(0);
 		});
+
+		it("returns the post with the author populated after a like", async () => {
+			const post = new Post({ message: "Like me!", author: userId });
+			await post.save();
+
+			const res = await request(app)
+				.patch(`/posts/${post.id}/like`)
+				.set("Authorization", `Bearer ${token}`);
+
+			expect(res.status).toBe(200);
+
+			// Populated = an object, not just an ID string
+			expect(typeof res.body.post.author).toBe("object");
+			expect(res.body.post.author._id).toBe(userId.toString());
+		});
 	});
 });
