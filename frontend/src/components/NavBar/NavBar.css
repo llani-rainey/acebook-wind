@@ -3,6 +3,7 @@
 	padding: var(--space-md) var(--space-lg);
 	display: flex;
 	justify-content: space-between;
+	align-items: center;
 }
 
 .nav_links_container {
@@ -13,6 +14,8 @@
 
 .nav_links_container > a {
 	color: var(--color-surface);
+	font-weight: 600;
+	text-decoration: none;
 }
 
 .nav_links_container > a:hover {
