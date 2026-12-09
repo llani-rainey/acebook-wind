@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const mongoose = require("mongoose");
 const argon2 = require("argon2");
 
 async function create(req, res) {
@@ -51,6 +52,33 @@ const getMe = async (req, res) => {
   }
 };
 
+// Loads any user's profile for the /profile/:id page.
+// this uses select("-password"), so bio and interests are available 
+// to display. Deliberately different as a friend's profile and your
+// profile will display different info (e.g. no news feed, people you 
+// may know, etc).
+const getUser = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const user = await User.findById(req.params.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMe = user._id.toString() === req.user_id;
+    const isFriend = user.friends.some(
+      (id) => id.toString() === req.user_id
+    );
+
+    res.status(200).json({ user, isMe, isFriend });
+  } catch (err) {
+    res.status(500).json({ message: "Error retrieving profile", error: err.message });
+  }
+};
+
 const updateProfileImage = async (req, res) => {
   try {
     if (!req.file) {
@@ -74,6 +102,7 @@ const updateProfileImage = async (req, res) => {
 const UsersController = {
   create: create,
   getMe: getMe,
+  getUser: getUser,
   updateProfileImage: updateProfileImage,
 };
 
