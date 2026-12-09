@@ -1,7 +1,7 @@
 import createFetchMock from "vitest-fetch-mock";
 import { describe, expect, vi } from "vitest";
 
-import { getPosts, createPost } from "../../src/services/posts";
+import { getPosts, createPost, toggleLike } from "../../src/services/posts";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -9,78 +9,137 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 createFetchMock(vi).enableMocks();
 
 describe("posts service", () => {
-  describe("getPosts", () => {
-    test("includes a token with its request", async () => {
-      fetch.mockResponseOnce(JSON.stringify({ posts: [], token: "newToken" }), {
-        status: 200,
-      });
+	describe("getPosts", () => {
+		test("includes a token with its request", async () => {
+			fetch.mockResponseOnce(JSON.stringify({ posts: [], token: "newToken" }), {
+				status: 200,
+			});
 
-      await getPosts("testToken");
+			await getPosts("testToken");
 
-      // This is an array of the arguments that were last passed to fetch
-      const fetchArguments = fetch.mock.lastCall;
-      const url = fetchArguments[0];
-      const options = fetchArguments[1];
+			// This is an array of the arguments that were last passed to fetch
+			const fetchArguments = fetch.mock.lastCall;
+			const url = fetchArguments[0];
+			const options = fetchArguments[1];
 
-      expect(url).toEqual(`${BACKEND_URL}/posts`);
-      expect(options.method).toEqual("GET");
-      expect(options.headers["Authorization"]).toEqual("Bearer testToken");
-    });
+			expect(url).toEqual(`${BACKEND_URL}/posts`);
+			expect(options.method).toEqual("GET");
+			expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+		});
 
-    test("rejects with an error if the status is not 200", async () => {
-      fetch.mockResponseOnce(
-        JSON.stringify({ message: "Something went wrong" }),
-        { status: 400 }
-      );
+		test("rejects with an error if the status is not 200", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "Something went wrong" }),
+				{ status: 400 },
+			);
 
-      let error;
-      try {
-        await getPosts("testToken");
-      } catch (err) {
-        error = err;
-      }
+			let error;
+			try {
+				await getPosts("testToken");
+			} catch (err) {
+				error = err;
+			}
 
-      // Check that an error was thrown, and that it has the right message
-      expect(error).toBeDefined();
-      expect(error.message).toEqual("Unable to fetch posts");
-    });
-  });
+			// Check that an error was thrown, and that it has the right message
+			expect(error).toBeDefined();
+			expect(error.message).toEqual("Unable to fetch posts");
+		});
+	});
 
-  describe("createPost", () => {
-    test("sends a POST request with the token and message", async () => {
-      fetch.mockResponseOnce(JSON.stringify({ message: "Post created", token: "newToken" }), {
-        status: 201,
-      });
+	describe("createPost", () => {
+		test("sends a POST request with the token and message", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "Post created", token: "newToken" }),
+				{
+					status: 201,
+				},
+			);
 
-      await createPost("testToken", "my new post");
+			await createPost("testToken", "my new post");
 
-      // This is an array of the arguments that were last passed to fetch
-      const fetchArguments = fetch.mock.lastCall;
-      const options = fetchArguments[1];
+			// This is an array of the arguments that were last passed to fetch
+			const fetchArguments = fetch.mock.lastCall;
+			const options = fetchArguments[1];
 
-      expect(options.method).toEqual("POST");
-      expect(options.headers["Authorization"]).toEqual("Bearer testToken");
-      expect(options.method).toEqual("POST");
-      expect(options.headers["Authorization"]).toEqual("Bearer testToken");
-      expect(options.body).toBeInstanceOf(FormData);
-      expect(options.body.get("message")).toEqual("my new post");
-    });
+			expect(options.method).toEqual("POST");
+			expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+			expect(options.method).toEqual("POST");
+			expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+			expect(options.body).toBeInstanceOf(FormData);
+			expect(options.body.get("message")).toEqual("my new post");
+		});
 
-    test("rejects with an error if the status is not 201", async () => {
-      fetch.mockResponseOnce(JSON.stringify({ message: "Something went wrong" }), {
-        status: 400,
-      });
+		test("rejects with an error if the status is not 201", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "Something went wrong" }),
+				{
+					status: 400,
+				},
+			);
 
-      let error;
-      try {
-        await createPost("testToken", "my new post");
-      } catch (err) {
-        error = err;
-      }
+			let error;
+			try {
+				await createPost("testToken", "my new post");
+			} catch (err) {
+				error = err;
+			}
 
-      // Check that an error was thrown, and that it has the right message
-      expect(error).toBeDefined();
-      expect(error.message).toEqual("Unable to create post");
-    });
-  });
+			// Check that an error was thrown, and that it has the right message
+			expect(error).toBeDefined();
+			expect(error.message).toEqual("Unable to create post");
+		});
+	});
+
+	describe("toggleLike", () => {
+		test("sends a PATCH request to the like endpoint with the token", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({
+					post: { _id: "post123", likes: [] },
+					token: "newToken",
+				}),
+				{ status: 200 },
+			);
+
+			await toggleLike("testToken", "post123");
+
+			const fetchArguments = fetch.mock.lastCall;
+			const url = fetchArguments[0];
+			const options = fetchArguments[1];
+
+			expect(url).toEqual(`${BACKEND_URL}/posts/post123/like`);
+			expect(options.method).toEqual("PATCH");
+			expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+		});
+
+		test("returns the updated post and the new token", async () => {
+			const updatedPost = { _id: "post123", likes: ["user1"] };
+
+			fetch.mockResponseOnce(
+				JSON.stringify({ post: updatedPost, token: "newToken" }),
+				{ status: 200 },
+			);
+
+			const data = await toggleLike("testToken", "post123");
+
+			expect(data.post).toEqual(updatedPost);
+			expect(data.token).toEqual("newToken");
+		});
+
+		test("rejects with an error if the status is not 200", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "Post could not be found" }),
+				{ status: 404 },
+			);
+
+			let error;
+			try {
+				await toggleLike("testToken", "post123");
+			} catch (err) {
+				error = err;
+			}
+
+			expect(error).toBeDefined();
+			expect(error.message).toEqual("Unable to like post");
+		});
+	});
 });

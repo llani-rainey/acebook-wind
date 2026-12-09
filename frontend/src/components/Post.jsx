@@ -1,60 +1,117 @@
-import './Post.css'; 
-import Comments from './Comments';
+import React from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHeart } from "@fortawesome/free-regular-svg-icons";
+import { faHeart as solidHeart } from "@fortawesome/free-solid-svg-icons";
+import { useAuth } from "../context/AuthContext";
+import Comments from "../components/Comments";
+import "./Post.css";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL 
-const DEFAULT_AVATAR = "/images/fanStock.jpg"
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const DEFAULT_AVATAR = "/images/fanStock.jpg";
 
+function LikeButton({ post, currentUserId, onLike }) {
+	const isLiked = (post.likes || []).includes(currentUserId);
 
-function Post({ post }) {
-  const { message, imageUrl, author, createdAt, _id } = post;
-  const avatarSrc = author?.profileImage?.startsWith("/uploads")
-    ? `${BACKEND_URL}${author.profileImage}`
-    : author?.profileImage || DEFAULT_AVATAR;
+	return (
+		<div className="like-container">
+			<button
+				className="like-button"
+				aria-label={isLiked ? "Unlike post" : "Like post"}
+				onClick={() => onLike(post._id)}
+			>
+				<FontAwesomeIcon icon={isLiked ? solidHeart : faHeart} />
+			</button>
+		</div>
+	);
+}
 
-  return (
-    <article className="post-card" style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
-      <img
-        src={avatarSrc}
-        alt={author?.username || "User"}
-        className="post-avatar"
-        style={{ width: "48px", height: "48px", borderRadius: "4px", objectFit: "cover", flexShrink: 0 }}
-      />
+function Post({ post, onLike }) {
+	const { _id, message, imageUrl, author } = post;
+	const { userId } = useAuth();
+	const avatarSrc = author?.profileImage?.startsWith("/uploads")
+		? `${BACKEND_URL}${author.profileImage}`
+		: author?.profileImage || DEFAULT_AVATAR;
 
-      <div className="post-content" style={{ flex: 1 }}>
-        <p className="post-body" style={{ margin: "0 0 8px 0", lineHeight: "1.4" }}>
-          <strong className="post-author">
-            {author?.username || "Unknown User"}
-          </strong>
-          {message && <span className="post-message">{message}</span>}
-        </p>
+	return (
+		<article
+			className="post-card"
+			style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}
+		>
+			<img
+				src={avatarSrc}
+				alt={author?.username || "User"}
+				className="post-avatar"
+				style={{
+					width: "48px",
+					height: "48px",
+					borderRadius: "4px",
+					objectFit: "cover",
+					flexShrink: 0,
+				}}
+			/>
 
-        {imageUrl && (
-          <div className="post-image-container" style={{ marginBottom: "8px" }}>
-            <img
-              src={`${BACKEND_URL}${imageUrl}`}
-              alt={message ? `Image for: ${message.slice(0, 30)}...` : "Post attachment"}
-              className="post-image"
-              style={{ maxWidth: "100%", borderRadius: "2px", border: "1px solid #dfe3ee" }}
-            />
-          </div>
-        )}
+			<div className="post-content" style={{ flex: 1 }}>
+				<p
+					className="post-body"
+					style={{ margin: "0 0 8px 0", lineHeight: "1.4" }}
+				>
+					<strong className="post-author">
+						{author?.username || "Unknown User"}
+					</strong>
+					{message && <span className="post-message">{message}</span>}
+				</p>
 
-        <footer className="post-footer" style={{ fontSize: "12px", color: "#898f9c", display: "flex", gap: "6px", alignItems: "center" }}>
-          <button type="button" className="post-action-link">Like</button>
-          <span>·</span>
-          <button type="button" className="post-action-link">Comment</button>
-          {true && (
-            <>
-              <span>·</span>
-              <span className="post-date">timestamp</span>
-            </>
-          )}
-        </footer>
+				{imageUrl && (
+					<div className="post-image-container" style={{ marginBottom: "8px" }}>
+						<img
+							src={`${BACKEND_URL}${imageUrl}`}
+							alt={
+								message
+									? `Image for: ${message.slice(0, 30)}...`
+									: "Post attachment"
+							}
+							className="post-image"
+							style={{
+								maxWidth: "100%",
+								borderRadius: "2px",
+								border: "1px solid #dfe3ee",
+							}}
+						/>
+					</div>
+				)}
 
-        {_id && <Comments postId={_id} />}
-      </div>
-    </article>
-  );
+				<footer
+					className="post-footer"
+					style={{
+						fontSize: "12px",
+						color: "#898f9c",
+						display: "flex",
+						gap: "6px",
+						alignItems: "center",
+					}}
+				>
+					<LikeButton
+						className="post-action-link"
+						post={post}
+						currentUserId={userId}
+						onLike={onLike}
+					/>
+					<span>·</span>
+					<button type="button" className="post-action-link">
+						Comment
+					</button>
+					{true && (
+						<>
+							<span>·</span>
+							<span className="post-date">timestamp</span>
+						</>
+					)}
+				</footer>
+
+				{_id && <Comments postId={_id} />}
+			</div>
+		</article>
+	);
 }
 
 export default Post;
