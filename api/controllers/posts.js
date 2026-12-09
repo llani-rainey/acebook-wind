@@ -4,7 +4,7 @@ const { generateToken } = require("../lib/token");
 async function getAllPosts(req, res) {
   const posts = await Post.find()
     .populate("author", "username profileImage")
-    .sort({_id: -1});
+    .sort({ _id: -1 });
   const token = generateToken(req.user_id);
   res.status(200).json({ posts: posts, token: token });
 }
@@ -19,18 +19,30 @@ async function createPost(req, res) {
     await post.save();
     await post.populate("author", "username profileImage");
 
-
     const newToken = generateToken(req.user_id);
     res.status(201).json({ message: "Post created", token: newToken });
   } catch (err) {
     console.error(err);
-    res.status(400).json({ message: "Post could not be created" })
-  } 
+    res.status(400).json({ message: "Post could not be created" });
+  }
+}
+
+/**
+ * @param {import("express").Request} req
+ * @param {import("express").Response} res
+ */
+async function deletePost(req, res) {
+  // requireOwner has already found the post and checked ownership (req.doc) 
+  await req.doc.deleteOne();
+
+  const newToken = generateToken(req.user_id);
+  res.status(200).json({ message: "Post deleted", token: newToken });
 }
 
 const PostsController = {
   getAllPosts: getAllPosts,
   createPost: createPost,
+  deletePost: deletePost,
 };
 
 module.exports = PostsController;

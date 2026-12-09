@@ -334,4 +334,38 @@ describe("/posts", () => {
       expect(response.body.token).toEqual(undefined);
     });
   });
+  describe("DELETE /posts/:id", () => {
+    test("lets the author delete their post", async () => {
+      const post = new Post({ message: "test", author: userId });
+      await post.save();
+      expect(await Post.countDocuments()).toEqual(1);
+
+      const response = await request(app)
+        .delete(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+      expect(await Post.countDocuments()).toEqual(0);
+    });
+    test("responds with a 403 when trying to delete someone else's post", async () => {
+      const post = new Post({ message: "test", author: userId });
+      await post.save();
+      expect(await Post.countDocuments()).toEqual(1);
+      const otherUser = new User({
+        email: "otherUser@test.com",
+        password: "12345678",
+        username: "otherUser",
+      });
+      await otherUser.save();
+      const otherToken = createToken(otherUser.id)
+
+
+      const response = await request(app)
+        .delete(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${otherToken}`)
+
+      expect(response.status).toEqual(403);
+      expect(await Post.countDocuments()).toEqual(1);
+    })
+  })
 });
