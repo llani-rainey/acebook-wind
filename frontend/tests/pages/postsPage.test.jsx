@@ -48,7 +48,7 @@ describe("Posts Page", () => {
 		render(<PostsPage />);
 
 		const post = await screen.findByRole("article");
-		expect(post.textContent).toEqual("Test Post 1");
+		expect(post.textContent).toContain("Test Post 1");
 	});
 
 	test("It navigates to login if no token is present", async () => {
@@ -78,7 +78,7 @@ describe("Posts Page", () => {
 
 		const posts = screen.getAllByRole("article");
 		expect(posts.length).toEqual(1);
-		expect(posts[0].textContent).toEqual("instant noodles");
+		expect(posts[0].textContent).toContain("instant noodles");
 	});
 
 	test("It shows the newest posts first by default", async () => {
@@ -132,9 +132,9 @@ describe("Posts Page", () => {
 		await userEvent.selectOptions(screen.getByRole("combobox"), "liked");
 
 		const posts = screen.getAllByRole("article");
-		expect(posts[0].textContent).toEqual("three likes");
-		expect(posts[1].textContent).toEqual("one like");
-		expect(posts[2].textContent).toEqual("no likes");
+		expect(posts[0].textContent).toContain("three likes");
+		expect(posts[1].textContent).toContain("one like");
+		expect(posts[2].textContent).toContain("no likes");
 	});
 
 	test("It shows the unlike button after a post is liked", async () => {

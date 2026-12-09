@@ -8,12 +8,12 @@ const { parseEnv } = require("node:util");
 const testEnv = parseEnv(readFileSync("./.env.test", "utf8"));
 Object.assign(process.env, testEnv);
 
-// All Playwright tests for the whole project live in api, not in frontend. 
+// All Playwright tests for the whole project live in api, not in frontend.
 // Frontend has no Playwright config or dependency.
 //
-// This is because we need to directly call Mongoose to reset the test database 
-// between tests and to assert that data actually persisted. 
-// Those models live in api/models, so keeping the tests here avoids 
+// This is because we need to directly call Mongoose to reset the test database
+// between tests and to assert that data actually persisted.
+// Those models live in api/models, so keeping the tests here avoids
 // reaching across folders into ../api/models
 
 module.exports = defineConfig({
@@ -45,13 +45,13 @@ module.exports = defineConfig({
       command: "npm run start:test",
       url: "http://localhost:3000/posts",
       timeout: 120_000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     },
     {
       command: "npm run dev --prefix ../frontend",
       url: "http://localhost:5173",
       timeout: 120_000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     },
   ],
 });

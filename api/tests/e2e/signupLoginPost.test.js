@@ -25,8 +25,11 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
 
     await page.getByLabel("Email:").fill("test@example.com");
     await page.getByLabel("Username:").fill("testuser");
-    await page.getByLabel("Password:").fill("password123");
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByLabel("Password:", { exact: true }).fill("password123");
+    await page
+      .getByLabel("Confirm Password:", { exact: true })
+      .fill("password123");
+    await page.getByRole("button", { name: "Create Account" }).click();
 
     // SignupPage navigates to /login on success
     await expect(page).toHaveURL(/\/login$/);
@@ -34,8 +37,8 @@ test.describe("E2E Signup, Login, and Post Creation", () => {
     // 2. Login. We log in with the username rather than the email to cover
     // the identifier box accepting either.
     await page.getByLabel("Email or username:").fill("testuser");
-    await page.getByLabel("Password:").fill("password123");
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByLabel("Password:", { exact: true }).fill("password123");
+    await page.getByRole("button", { name: "Log In", exact: true }).click();
 
     // LoginPage navigates to /posts on success
     await expect(page).toHaveURL(/\/posts$/);

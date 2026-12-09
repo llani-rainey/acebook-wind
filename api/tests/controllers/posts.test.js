@@ -6,6 +6,7 @@ const path = require("path");
 const app = require("../../app");
 const Post = require("../../models/post");
 const User = require("../../models/user");
+const { isLength } = require("validator");
 const mongoose = require("mongoose");
 
 require("../mongodb_helper");
@@ -16,9 +17,7 @@ function createToken(userId) {
 	return JWT.sign(
 		{
 			sub: userId,
-			// Backdate this token of 5 minutes
 			iat: Math.floor(Date.now() / 1000) - 5 * 60,
-			// Set the JWT token to expire in 10 minutes
 			exp: Math.floor(Date.now() / 1000) + 10 * 60,
 		},
 		secret,
@@ -26,25 +25,31 @@ function createToken(userId) {
 }
 
 let token;
+let user;
 let userId;
+
 describe("/posts", () => {
-	beforeAll(async () => {
-		const user = new User({
+	beforeEach(async () => {
+		await User.deleteMany({});
+		await Post.deleteMany({});
+
+		user = new User({
 			email: "post-test@test.com",
 			password: "12345678",
 			username: "posttest",
+			profileImage: "/uploads/posttest-avatar.png",
 		});
+
 		await user.save();
 		userId = user._id;
 		await Post.deleteMany({});
+
 		token = createToken(user.id);
 	});
 
 	afterEach(async () => {
-		// Delete any test images saved to disk during the test
 		const posts = await Post.find();
 		for (const post of posts) {
-			// Update `post.imageUrl` below if your schema uses `post.image`
 			const imgPath = post.imageUrl || post.image;
 			if (imgPath) {
 				const fullPath = path.join(process.cwd(), imgPath);
@@ -53,7 +58,6 @@ describe("/posts", () => {
 				}
 			}
 		}
-
 		await User.deleteMany({});
 		await Post.deleteMany({});
 	});
@@ -237,6 +241,7 @@ describe("/posts", () => {
 				message: "I've never cared for GOB",
 				author: userId,
 			});
+
 			await post1.save();
 			await post2.save();
 
@@ -250,6 +255,7 @@ describe("/posts", () => {
 		test("returns every post in the collection", async () => {
 			const post1 = new Post({ message: "howdy!", author: userId });
 			const post2 = new Post({ message: "hola!", author: userId });
+
 			await post1.save();
 			await post2.save();
 
@@ -258,16 +264,22 @@ describe("/posts", () => {
 				.set("Authorization", `Bearer ${token}`);
 
 			const posts = response.body.posts;
-			const firstPost = posts[0];
-			const secondPost = posts[1];
+			const messages = posts.map((p) => p.message);
+			expect(messages).toContain("howdy!");
+			expect(messages).toContain("hola!");
 
-			expect(firstPost.message).toEqual("howdy!");
-			expect(secondPost.message).toEqual("hola!");
+			expect(posts[0].author.username).toEqual("posttest");
+			expect(posts[0].author.profileImage).toEqual(
+				"/uploads/posttest-avatar.png",
+			);
+			expect(posts[0].author.password).toBeUndefined();
+			expect(posts[0].author.email).toBeUndefined();
 		});
 
 		test("returns a new token", async () => {
 			const post1 = new Post({ message: "First Post!", author: userId });
 			const post2 = new Post({ message: "Second Post!", author: userId });
+
 			await post1.save();
 			await post2.save();
 
@@ -288,6 +300,7 @@ describe("/posts", () => {
 		test("the response code is 401", async () => {
 			const post1 = new Post({ message: "howdy!", author: userId });
 			const post2 = new Post({ message: "hola!", author: userId });
+
 			await post1.save();
 			await post2.save();
 
@@ -378,7 +391,7 @@ describe("/posts", () => {
 			const post = new Post({ message: "Protected post", author: userId });
 			await post.save();
 
-      // No token set
+			// No token set
 			const response = await request(app).patch(`/posts/${post.id}/like`);
 
 			expect(response.status).toEqual(401);

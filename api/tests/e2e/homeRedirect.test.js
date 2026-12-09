@@ -8,14 +8,17 @@ async function signupAndLogin(page) {
 
   await page.getByLabel("Email:").fill("test@example.com");
   await page.getByLabel("Username:").fill("testuser");
-  await page.getByLabel("Password:").fill("password123");
-  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByLabel("Password:", { exact: true }).fill("password123");
+  await page
+    .getByLabel("Confirm Password:", { exact: true })
+    .fill("password123");
+  await page.getByRole("button", { name: "Create Account" }).click();
 
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel("Email or username:").fill("testuser");
-  await page.getByLabel("Password:").fill("password123");
-  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByLabel("Password:", { exact: true }).fill("password123");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
 
   await expect(page).toHaveURL(/\/posts$/);
 }
@@ -52,7 +55,7 @@ test.describe("E2E Homepage Redirect", () => {
     await page.getByPlaceholder("Create post").fill("A post from the feed");
     await page.getByRole("button", { name: "Post" }).click();
     await expect(page.getByRole("article")).toContainText(
-      "A post from the feed"
+      "A post from the feed",
     );
 
     // The token in localStorage should send us straight back to posts
@@ -60,7 +63,7 @@ test.describe("E2E Homepage Redirect", () => {
 
     await expect(page).toHaveURL(/\/posts$/);
     await expect(page.getByRole("article")).toContainText(
-      "A post from the feed"
+      "A post from the feed",
     );
 
     // Db check to see the user was actually created via the UI signup
@@ -75,11 +78,14 @@ test.describe("E2E Homepage Redirect", () => {
     await expect(page).toHaveURL(/\/signup$/);
 
     // Exact match so we don't collide with the NavBar's "Log in" link
-    await page.getByRole("link", { name: "Log In", exact: true }).click();
+    await page
+      .getByRole("link", {
+        name: "Already have an account? Log in here",
+        exact: true,
+      })
+      .click();
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(
-      page.getByRole("heading", { name: "Login" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
   });
 });
