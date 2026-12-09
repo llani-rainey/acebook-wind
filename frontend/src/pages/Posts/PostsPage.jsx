@@ -1,36 +1,44 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 
-import { getPosts } from "../../services/posts";
+import { getPosts, toggleLike } from "../../services/posts";
+import { useAuth } from "../../context/AuthContext";
+
 import Post from "../../components/Post";
 import CreatePost from "../../components/CreatePost";
 import SearchBar from "../../components/SearchBar";
 import SortOptions from "../../components/SortOptions";
-import { useAuth } from "../../context/AuthContext";
 
 export function PostsPage() {
 	const [posts, setPosts] = useState([]);
 	const [search, setSearch] = useState("");
 	const [sort, setSort] = useState("newest");
-	const navigate = useNavigate();
-	const { login } = useAuth();
+	const [now, setNow] = useState(() => Date.now());
 
-	function fetchPosts() {
-		const token = localStorage.getItem("token");
+	const navigate = useNavigate();
+  	const { token, login } = useAuth();
+	
+	useEffect(() => {
+		const interval = setInterval(() => {
+		setNow(Date.now());
+		}, 60_000);
+		return () => clearInterval(interval)
+	}, []);
+
+	async function fetchPosts() {
 		if (!token) {
 			navigate("/login");
 			return;
 		}
 
-		getPosts(token)
-			.then((data) => {
-				setPosts(data.posts);
-				login(data.token);
-			})
-			.catch((err) => {
-				console.error(err);
-				navigate("/login");
-			});
+		try {
+			const data = await getPosts(token);
+			setPosts(data.posts);
+			login(data.token);
+		} catch (err) {
+			console.error(err);
+			navigate("/login");
+		}
 	}
 
 	useEffect(() => {
@@ -38,7 +46,7 @@ export function PostsPage() {
 	}, []);
 
 	const visiblePosts = posts.filter((post) =>
-		(post.message || "").toLowerCase().includes(search.toLowerCase())
+		(post.message || "").toLowerCase().includes(search.toLowerCase()),
 	);
 
 	const sortedPosts = [...visiblePosts].sort((a, b) => {
@@ -48,7 +56,23 @@ export function PostsPage() {
 		const timeA = new Date(a.createdAt || 0).getTime();
 		const timeB = new Date(b.createdAt || 0).getTime();
 		return sort === "newest" ? timeB - timeA : timeA - timeB;
-  	});
+	});
+
+	async function handleLike(postId) {
+		try {
+			const data = await toggleLike(token, postId);
+
+			setPosts((currentPosts) =>
+				currentPosts.map((post) =>
+					post._id === postId ? { ...post, likes: data.post.likes } : post,
+				),
+			);
+
+			login(data.token);
+		} catch (err) {
+			console.error("Unable to toggle like:", err);
+		}
+	}
 
 	return (
 		<>
@@ -58,7 +82,7 @@ export function PostsPage() {
 			<SortOptions value={sort} onChange={setSort} />
 			<div className="posts" role="feed">
 				{sortedPosts.map((post) => (
-					<Post post={post} key={post._id} />
+					<Post key={post._id} post={post} onLike={handleLike} now={now}/>
 				))}
 			</div>
 		</>
