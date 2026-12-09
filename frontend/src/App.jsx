@@ -46,6 +46,10 @@ const router = createBrowserRouter([
 						element: <ProfilePage />,
 					},
 					{
+						path: "/profile/:userId",
+						element: <ProfilePage />,
+					},
+					{
 						path: "/news",
 						element: <NewsPage />,
 					},
