@@ -13,9 +13,17 @@ export function PostsPage() {
 	const [posts, setPosts] = useState([]);
 	const [search, setSearch] = useState("");
 	const [sort, setSort] = useState("newest");
-	const navigate = useNavigate();
+	const [now, setNow] = useState(() => Date.now());
 
-	const { token, login } = useAuth();
+	const navigate = useNavigate();
+  	const { token, login } = useAuth();
+	
+	useEffect(() => {
+		const interval = setInterval(() => {
+		setNow(Date.now());
+		}, 60_000);
+		return () => clearInterval(interval)
+	}, []);
 
 	async function fetchPosts() {
 		if (!token) {
@@ -74,7 +82,7 @@ export function PostsPage() {
 			<SortOptions value={sort} onChange={setSort} />
 			<div className="posts" role="feed">
 				{sortedPosts.map((post) => (
-					<Post key={post._id} post={post} onLike={handleLike} />
+					<Post key={post._id} post={post} onLike={handleLike} now={now}/>
 				))}
 			</div>
 		</>
