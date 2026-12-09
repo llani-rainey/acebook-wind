@@ -16,8 +16,7 @@ export function PostsPage() {
 	const [now, setNow] = useState(() => Date.now());
 
 	const navigate = useNavigate();
-	const { login } = useAuth();
-  const { token, login } = useAuth();
+  	const { token, login } = useAuth();
 	
 	useEffect(() => {
 		const interval = setInterval(() => {
