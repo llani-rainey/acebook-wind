@@ -8,6 +8,8 @@ const { upload, validateAndSaveImage } = require("../middleware/upload");
 router.post("/", UsersController.create);
 
 router.get("/me", tokenChecker, UsersController.getMe);
+// This must come after /me, otherwise Express will match "me" as :id
+router.get("/:id", tokenChecker, UsersController.getUser);
 router.patch(
   "/me/profile-image",
   tokenChecker,
@@ -15,7 +17,5 @@ router.patch(
   validateAndSaveImage,
   UsersController.updateProfileImage
 );
-
-router.get("/:id", tokenChecker, UsersController.getById);
 
 module.exports = router;
