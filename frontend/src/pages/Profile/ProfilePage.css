@@ -152,3 +152,20 @@
   color: #666666;
   margin: 0 0 6px 0;
 }
+
+/* Profile recent posts styling */
+.profile-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-posts .post-card {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d8dfea;
+}
+
+.profile-posts .post-card:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}

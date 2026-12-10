@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import "./ProfilePage.css";
+import Post from "../../components/Post";
 import { useParams } from "react-router";
 import { useAuth } from "../../context/AuthContext";
 
@@ -16,6 +17,9 @@ export const ProfilePage = () => {
     const [isEditingBio, setIsEditingBio] = useState(false);
     const [bioDraft, setBioDraft] = useState("");
     const [bioStatus, setBioStatus] = useState("");
+    const [recentPosts, setRecentPosts] = useState([]);
+    const [postsLoading, setPostsLoading] = useState(true);
+    const [postsError, setPostsError] = useState("");
 
     const isOwnProfile =
       !profileId || profileId === currentUserId;
@@ -45,6 +49,44 @@ export const ProfilePage = () => {
         .catch((err) => console.error(err));
 
     }, [token, endpoint]);
+
+    useEffect(() => {
+      if (!token || !currentUserId) return;
+
+      const viewedUserId = profileId || currentUserId;
+
+      const fetchUserPosts = async () => {
+        setPostsLoading(true);
+        setPostsError("");
+        setRecentPosts([]);
+
+        try {
+          const res = await fetch(
+            `${BACKEND_URL}/posts/user/${viewedUserId}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            throw new Error(data.message || "Unable to retrieve posts");
+          }
+
+          setRecentPosts(data.posts);
+        } catch (err) {
+          console.error("Error fetching profile posts:", err);
+          setPostsError(err.message);
+        } finally {
+          setPostsLoading(false);
+        }
+      };
+
+      fetchUserPosts();
+    }, [token, profileId, currentUserId]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -80,7 +122,9 @@ export const ProfilePage = () => {
     };
 
     if (!user) return <p>Loading profile...</p>;
-
+    console.log("user object", user);
+    console.log("interests", user.interests);
+    
     const currentAvatar = previewUrl
         ? previewUrl
         : user.profileImage?.startsWith("/uploads")
@@ -124,6 +168,36 @@ export const ProfilePage = () => {
         setBioStatus("Bio updated successfully!");
       } catch (err) {
         setBioStatus(err.message);
+      }
+    };
+
+    const handleProfileLike = async (postId) => {
+      try {
+        const res = await fetch(
+          `${BACKEND_URL}/posts/${postId}/like`,
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || "Unable to like post");
+        }
+
+        setRecentPosts((currentPosts) =>
+          currentPosts.map((post) =>
+            post._id === postId
+              ? { ...post, likes: data.post.likes }
+              : post
+          )
+        );
+      } catch (err) {
+        console.error("Unable to like profile post:", err);
       }
     };
 
@@ -210,6 +284,14 @@ export const ProfilePage = () => {
               <p className="upload-status">{bioStatus}</p>
             )}
           </div>
+
+          <h3 className="fb-box-header">Interests</h3>
+            <div className="fb-box-body">
+            <p className="bio-text">
+               {user.interests || "No interests added yet."}
+            </p>
+          </div>
+
         </section>
       </aside>
 
@@ -220,47 +302,46 @@ export const ProfilePage = () => {
           <span className="profile-sub-status">Online</span>
         </header>
 
-        {/* Future: User's Own Posts */}
+        {/* User's Own Posts */}
         <section className="fb-box">
-          <h3 className="fb-box-header">My Wall</h3>
+          <h3 className="fb-box-header">
+            {isOwnProfile ? "My Wall" : `${user.username}'s Wall`}
+          </h3>
+
           <div className="fb-box-body">
-            <div className="empty-state-box">
-              Your posts will appear here.
-            </div>
+            {postsLoading ? (
+              <p>Loading posts...</p>
+            ) : postsError ? (
+              <p className="upload-status">{postsError}</p>
+            ) : recentPosts.length === 0 ? (
+              <div className="empty-state-box">
+                No posts yet.
+              </div>
+            ) : (
+              <div className="profile-posts">
+                {recentPosts.map((post) => (
+                  <Post
+                    key={post._id}
+                    post={post}
+                    onLike={handleProfileLike}
+                    now={Date.now()}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Future: Most Recent Post by Friends */}
+        {/* Future: Comments/Likes reactions?? */}
         <section className="fb-box">
-          <h3 className="fb-box-header">Recent Friend Activity</h3>
+          <h3 className="fb-box-header">Recent Reactions??</h3>
           <div className="fb-box-body">
             <div className="empty-state-box">
-              Latest updates from your friends will show up here.
+              Perhaps some recent comments on your posts, or likes, here?
             </div>
           </div>
         </section>
       </main>
-
-      {/* RIGHT COLUMN: News & Recommended Friends */}
-      <aside className="profile-right-col">
-        <section className="fb-box">
-          <h3 className="fb-box-header">News & Highlights</h3>
-          <div className="fb-box-body">
-            <div className="empty-state-box">
-              Trending news items coming soon...
-            </div>
-          </div>
-        </section>
-
-        <section className="fb-box">
-          <h3 className="fb-box-header">People You May Know</h3>
-          <div className="fb-box-body">
-            <div className="empty-state-box">
-              Friend recommendations will appear here.
-            </div>
-          </div>
-        </section>
-      </aside>
     </div>
   );
 };

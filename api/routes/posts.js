@@ -11,6 +11,9 @@ router.post(
 	validateAndSaveImage,
 	PostsController.createPost,
 );
+
+router.get("/user/:userId", PostsController.getUserPosts);
+
 router.patch("/:id/like", PostsController.toggleLike);
 
 router.get("/:id/comments", CommentsController.getComments);

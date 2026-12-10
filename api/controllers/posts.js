@@ -58,10 +58,33 @@ async function toggleLike(req, res) {
 	res.status(200).json({ post: post, token: newToken });
 }
 
+async function getUserPosts(req, res) {
+  const { userId } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    return res.status(400).json({ message: "Not a valid user ID" });
+  }
+
+  try {
+    const posts = await Post.find({ author: userId })
+      .populate("author", "username profileImage")
+      .sort({ createdAt: -1 })
+      .limit(3);
+
+    return res.status(200).json({ posts });
+  } catch (err) {
+    console.error("Error retrieving user posts:", err);
+    return res.status(500).json({
+      message: "Unable to retrieve user posts",
+    });
+  }
+}
+
 const PostsController = {
 	getAllPosts: getAllPosts,
 	createPost: createPost,
 	toggleLike: toggleLike,
+	getUserPosts: getUserPosts,
 };
 
 module.exports = PostsController;
