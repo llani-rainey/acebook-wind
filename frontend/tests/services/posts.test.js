@@ -175,34 +175,79 @@ describe("posts service", () => {
 				{ status: 200 },
 			);
 
-			await deletePost("testToken", "post123");
+			await deletePost("testToken", "post123"); // under the hood this is the fetch
 
+			// The fake fetch noted down the two arguments deletePost passed it, as an array:
+			// fetchArguments = [
+			//   "http://localhost:3000/posts/post123",                                  ← [0] the URL
+			//   { method: "DELETE", headers: { Authorization: "Bearer testToken" } },   ← [1] requestOptions
+			// ]
 			const fetchArguments = fetch.mock.lastCall;
-			const url = fetchArguments[0];
-			const options = fetchArguments[1];
+			const url = fetchArguments[0]; // "http://localhost:3000/posts/post123"
+			const options = fetchArguments[1]; // { method: "DELETE", headers: { Authorization: "Bearer testToken" } }
 
-			// TODO(human): 3 expects: the url (no /like), the method, the Authorization header
+			expect(url).toEqual(`${BACKEND_URL}/posts/post123`);
+			expect(options.method).toEqual("DELETE");
+			expect(options.headers["Authorization"]).toEqual("Bearer testToken");
 		});
 
-		test("returns the new token", async () => {
-			// TODO(human): mockResponseOnce with the same reply shape as above
+		test("returns the reply data (message and token)", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "Post deleted", token: "newToken" }),
+				{ status: 200 },
+			);
 
-			// TODO(human): const data = await deletePost(...)
+			const data = await deletePost("testToken", "post123");
 
-			// TODO(human): expect data.token to equal the token you faked
+			expect(data).toEqual({ message: "Post deleted", token: "newToken" });
 		});
 
-		test("rejects with an error if the status is not 200", async () => {
-			// TODO(human): fake a 403 reply (someone else's post), any message body
+		test("rejects with the API's message if the status is not 200", async () => {
+			// the backend's real 403 reply, copied from requireOwner.js
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "You can only alter your own content" }),
+				{ status: 403 },
+			);
 
 			let error;
 			try {
-				// TODO(human): call deletePost
+				await deletePost("testToken", "post123");
 			} catch (err) {
 				error = err;
 			}
 
-			// TODO(human): expect error to be defined, and its message to be "Unable to delete post"
+			expect(error).toBeDefined();
+			expect(error.message).toEqual("You can only alter your own content");
+		});
+
+		test("rejects with a fallback message if the API sends no message", async () => {
+			// an empty body, so there is no message for the service to use
+			fetch.mockResponseOnce("", { status: 500 });
+
+			let error;
+			try {
+				await deletePost("testToken", "post123");
+			} catch (err) {
+				error = err;
+			}
+
+			expect(error).toBeDefined();
+			expect(error.message).toEqual("Unable to delete post, please try again");
+		});
+
+		test("rejects with a friendly message if the server is down", async () => {
+			// fetch itself fails (no reply at all), like when the backend isn't running
+			fetch.mockRejectOnce(new Error("Failed to fetch"));
+
+			let error;
+			try {
+				await deletePost("testToken", "post123");
+			} catch (err) {
+				error = err;
+			}
+
+			expect(error).toBeDefined();
+			expect(error.message).toEqual("Something went wrong, please try again");
 		});
 	});
 });
