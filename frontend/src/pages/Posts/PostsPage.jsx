@@ -16,13 +16,13 @@ export function PostsPage() {
   const [now, setNow] = useState(() => Date.now());
 
 	const navigate = useNavigate();
-  	const { token, login, logout } = useAuth();
+  const { token, login, logout } = useAuth();
 	
 	useEffect(() => {
 		const interval = setInterval(() => {
-		setNow(Date.now());
+			setNow(Date.now());
 		}, 60_000);
-		return () => clearInterval(interval)
+		return () => clearInterval(interval);
 	}, []);
 
   async function fetchPosts() {
