@@ -18,4 +18,6 @@ router.patch(
 
 router.get("/:id", tokenChecker, UsersController.getById);
 
+router.patch("/me/bio", tokenChecker, UsersController.updateBio);
+
 module.exports = router;

@@ -13,6 +13,9 @@ export const ProfilePage = () => {
     const [status, setStatus] = useState("");
     const { userId: profileId } = useParams();
     const { token, userId: currentUserId } = useAuth();
+    const [isEditingBio, setIsEditingBio] = useState(false);
+    const [bioDraft, setBioDraft] = useState("");
+    const [bioStatus, setBioStatus] = useState("");
 
     const isOwnProfile =
       !profileId || profileId === currentUserId;
@@ -83,6 +86,46 @@ export const ProfilePage = () => {
         : user.profileImage?.startsWith("/uploads")
         ? `${BACKEND_URL}${user.profileImage}`
         : user.profileImage || DEFAULT_AVATAR;
+    
+    const handleEditBio = () => {
+      setBioDraft(user.bio || "");
+      setBioStatus("");
+      setIsEditingBio(true);
+    };
+
+    const handleCancelBio = () => {
+      setBioDraft(user.bio || "");
+      setBioStatus("");
+      setIsEditingBio(false);
+    };
+
+    const handleSaveBio = async (e) => {
+      e.preventDefault();
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/users/me/bio`, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ bio: bioDraft }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || "Failed to update bio");
+        }
+
+        setUser(data.user);
+        setBioDraft(data.user.bio || "");
+        setIsEditingBio(false);
+        setBioStatus("Bio updated successfully!");
+      } catch (err) {
+        setBioStatus(err.message);
+      }
+    };
 
     return (
     <div className="profile-layout">
@@ -117,9 +160,55 @@ export const ProfilePage = () => {
 
         <section className="fb-box">
           <h3 className="fb-box-header">Information</h3>
+
           <div className="fb-box-body">
-            <p className="placeholder-text">Member since 2026</p>
-            <p className="placeholder-text">Bio & details coming soon...</p>
+            <h4>Bio</h4>
+
+            {isEditingBio ? (
+              <form onSubmit={handleSaveBio}>
+                <textarea
+                  value={bioDraft}
+                  onChange={(e) => setBioDraft(e.target.value)}
+                  maxLength={300}
+                  placeholder="Tell people a little about yourself..."
+                  rows={4}
+                />
+
+                <p className="bio-character-count">
+                  {bioDraft.length}/300 characters
+                </p>
+
+                <div className="bio-actions">
+                  <button type="submit" className="fb-btn-primary">
+                    Save Bio
+                  </button>
+
+                  <button type="button" onClick={handleCancelBio}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <p className="bio-text">
+                  {user.bio || "No bio added yet."}
+                </p>
+
+                {isOwnProfile && (
+                  <button
+                    type="button"
+                    onClick={handleEditBio}
+                    className="fb-btn-primary"
+                  >
+                    Edit Bio
+                  </button>
+                )}
+              </>
+            )}
+
+            {bioStatus && (
+              <p className="upload-status">{bioStatus}</p>
+            )}
           </div>
         </section>
       </aside>
