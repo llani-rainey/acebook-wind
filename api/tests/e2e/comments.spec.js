@@ -78,4 +78,44 @@ test.describe("E2E Comments", () => {
 
 		await expect(commentBody).toContainText("Edited comment");
 	});
+
+	test("deleting your own comment", async ({ page }) => {
+		await signupAndLogin(page);
+
+		const user = await User.findOne({ email: DEFAULT_USER.email });
+		const post = await Post.create({
+			message: "Test Post Message",
+			author: user._id,
+		});
+
+		await Comment.create({
+			body: "Test comment",
+			author: user._id,
+			post: post._id,
+		});
+
+		await page.reload();
+
+		const commentBody = page.locator(".comment-body");
+		await expect(commentBody).toHaveText("Test comment");
+
+		let dialogMessage;
+
+		page.once("dialog", async (dialog) => {
+			dialogMessage = dialog.message();
+			await dialog.accept();
+		});
+
+		const deleteButton = page.getByRole("button", { name: "Delete" });
+		await deleteButton.click();
+
+		expect(dialogMessage).toBe("Delete this comment?");
+		await expect(commentBody).toHaveCount(0);
+
+		await page.reload();
+
+		const postMessage = page.locator(".post-message");
+		await expect(postMessage).toHaveText("Test Post Message");
+		await expect(commentBody).toHaveCount(0);
+	});
 });
