@@ -6,6 +6,7 @@ import {
   createComment,
   updateComment,
   deleteComment,
+  toggleCommentLike,
 } from "../../src/services/comments";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -116,6 +117,41 @@ describe("comments service", () => {
 
       await expect(deleteComment("testToken", "post123", "c1")).rejects.toThrow(
         "Comment not found"
+      );
+    });
+  });
+
+  describe("toggleCommentLike", () => {
+    test("sends a PATCH request to the comment's like endpoint with the token", async () => {
+      fetch.mockResponseOnce(
+        JSON.stringify({ comment: { _id: "c1", likes: ["me"] }, token: "newToken" }),
+        { status: 200 },
+      );
+
+      const data = await toggleCommentLike("testToken", "post123", "c1");
+
+      const [url, options] = fetch.mock.lastCall;
+      expect(url).toEqual(`${BACKEND_URL}/posts/post123/comments/c1/like`);
+      expect(options.method).toEqual("PATCH");
+      expect(options.headers["Authorization"]).toEqual("Bearer testToken");
+      expect(data.comment.likes).toEqual(["me"]);
+    });
+
+    test("rejects with the backend's message if the status is not 200", async () => {
+      fetch.mockResponseOnce(JSON.stringify({ message: "Comment not found" }), {
+        status: 404,
+      });
+
+      await expect(toggleCommentLike("testToken", "post123", "c1")).rejects.toThrow(
+        "Comment not found",
+      );
+    });
+
+    test("rejects with a fallback message when the response has no message", async () => {
+      fetch.mockResponseOnce("", { status: 500 });
+
+      await expect(toggleCommentLike("testToken", "post123", "c1")).rejects.toThrow(
+        "Unable to like comment",
       );
     });
   });

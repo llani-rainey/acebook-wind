@@ -393,4 +393,138 @@ describe("/posts/:id/comments", () => {
       });
     });
   });
+
+  describe("PATCH /posts/:id/comments/:commentId/like", () => {
+    let comment;
+    let liker;
+    let likerToken;
+
+    beforeEach(async () => {
+      comment = await Comment.create({
+        body: "Like me",
+        author: user._id,
+        post: post._id,
+      });
+      liker = await User.create({
+        email: "liker@test.com",
+        password: "12345678",
+        username: "liker",
+      });
+      likerToken = createToken(liker.id);
+    });
+
+    test("adds the user's like when the comment is not yet liked", async () => {
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      expect(response.status).toEqual(200);
+      expect(response.body.comment.likes).toEqual([liker.id]);
+
+      const saved = await Comment.findById(comment.id);
+      expect(saved.likes.map(String)).toEqual([liker.id]);
+    });
+
+    test("removes the user's like when the comment is already liked", async () => {
+      await Comment.updateOne({ _id: comment._id }, { likes: [liker._id] });
+
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      expect(response.status).toEqual(200);
+      expect(response.body.comment.likes).toEqual([]);
+    });
+
+    test("only counts each user's like once", async () => {
+      await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+      await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${token}`);
+
+      const saved = await Comment.findById(comment.id);
+      expect(saved.likes.map(String).sort()).toEqual(
+        [liker.id, user.id].sort(),
+      );
+    });
+
+    test("lets users like their own comments", async () => {
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+      expect(response.body.comment.likes).toEqual([user.id]);
+    });
+
+    test("does not mark the comment as edited", async () => {
+      const before = await Comment.findById(comment.id);
+
+      await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      const after = await Comment.findById(comment.id);
+      expect(after.updatedAt.getTime()).toEqual(before.updatedAt.getTime());
+    });
+
+    test("returns the comment with its author populated", async () => {
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      expect(response.body.comment.author.username).toEqual(user.username);
+      expect(response.body.comment.author.password).toBeUndefined();
+    });
+
+    test("returns a new token", async () => {
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      const newPayload = JWT.decode(response.body.token, secret);
+      const oldPayload = JWT.decode(likerToken, secret);
+      expect(newPayload.iat > oldPayload.iat).toEqual(true);
+    });
+
+    test("responds with a 404 when the comment does not exist", async () => {
+      const missingId = new mongoose.Types.ObjectId();
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/${missingId}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      expect(response.status).toEqual(404);
+    });
+
+    test("responds with a 404 when the comment belongs to a different post", async () => {
+      const otherPost = await Post.create({ message: "Other", author: user._id });
+      const response = await request(app)
+        .patch(`/posts/${otherPost.id}/comments/${comment.id}/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      expect(response.status).toEqual(404);
+      const saved = await Comment.findById(comment.id);
+      expect(saved.likes).toHaveLength(0);
+    });
+
+    test("responds with a 404 when an id is not valid", async () => {
+      const response = await request(app)
+        .patch(`/posts/${post.id}/comments/not-an-id/like`)
+        .set("Authorization", `Bearer ${likerToken}`);
+
+      expect(response.status).toEqual(404);
+    });
+
+    test("responds with a 401 when the token is missing", async () => {
+      const response = await request(app).patch(
+        `/posts/${post.id}/comments/${comment.id}/like`,
+      );
+
+      expect(response.status).toEqual(401);
+      const saved = await Comment.findById(comment.id);
+      expect(saved.likes).toHaveLength(0);
+    });
+  });
 });

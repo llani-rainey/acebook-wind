@@ -21,5 +21,9 @@ router.get("/:id/comments", CommentsController.getComments);
 router.post("/:id/comments", CommentsController.createComment);
 router.patch("/:id/comments/:commentId", CommentsController.updateComment);
 router.delete("/:id/comments/:commentId", CommentsController.deleteComment);
+router.patch(
+	"/:id/comments/:commentId/like",
+	CommentsController.toggleCommentLike,
+);
 
 module.exports = router;

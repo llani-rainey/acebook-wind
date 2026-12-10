@@ -69,7 +69,7 @@ describe("posts service", () => {
 			expect(options.body.get("message")).toEqual("my new post");
 		});
 
-		test("rejects with an error if the status is not 201", async () => {
+		test("rejects with the API's message if the status is not 201", async () => {
 			fetch.mockResponseOnce(
 				JSON.stringify({ message: "Something went wrong" }),
 				{
@@ -84,11 +84,36 @@ describe("posts service", () => {
 				error = err;
 			}
 
-			// Check that an error was thrown, and that it has the right message
 			expect(error).toBeDefined();
-			expect(error.message).toEqual("Unable to create post");
+			expect(error.message).toEqual("Something went wrong");
 		});
-	});
+
+		test("rejects with a fallback message if the API sends no message", async () => {
+			fetch.mockResponseOnce("", { status: 500 });
+
+			let error;
+			try {
+				await createPost("testToken", "my new post");
+			} catch (err) {
+				error = err;
+			}
+
+			expect(error.message).toEqual("Unable to create post, please try again");
+		});
+
+		test("rejects with a friendly message if the server is down", async () => {
+			fetch.mockRejectOnce(new Error("Failed to fetch"));
+
+			let error;
+			try {
+				await createPost("testToken", "my new post");
+			} catch (err) {
+				error = err;
+			}
+
+			expect(error.message).toEqual("Something went wrong, please try again");
+		});
+		});
 
 	describe("toggleLike", () => {
 		test("sends a PATCH request to the like endpoint with the token", async () => {
