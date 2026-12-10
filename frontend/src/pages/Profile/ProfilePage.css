@@ -97,6 +97,11 @@
   color: #777777;
 }
 
+/* Friend action button in the profile title bar (other users' profiles) */
+.profile-friend-action {
+  margin-left: auto;
+}
+
 /* Classic Facebook Section Boxes */
 .fb-box {
   background-color: #ffffff;
