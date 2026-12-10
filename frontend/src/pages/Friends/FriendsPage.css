@@ -32,8 +32,3 @@
 .friends-error p {
   margin: 0;
 }
-
-.friends-list {
-  /* No rule needed yet; a hook for list-level spacing once the
-     global theme is reconciled. */
-}
