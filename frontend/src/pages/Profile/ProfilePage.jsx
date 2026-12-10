@@ -4,7 +4,7 @@ import { useParams } from "react-router";
 import { useAuth } from "../../context/AuthContext";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL
-const DEFAULT_AVATAR = "images/fanStock.jpg"
+const DEFAULT_AVATAR = "/images/fanStock.jpg"
 
 export const ProfilePage = () => {
     const [user, setUser] = useState(null);
