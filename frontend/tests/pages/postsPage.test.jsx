@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { PostsPage } from "../../src/pages/Posts/PostsPage";
@@ -68,6 +68,23 @@ describe("Posts Page", () => {
 			</MemoryRouter>
 			);
 		const navigateMock = useNavigate();
+		expect(navigateMock).toHaveBeenCalledWith("/login");
+	});
+
+	test("It logs out and navigates to login if fetching posts fails", async () => {
+		const logoutMock = vi.fn();
+		useAuth.mockReturnValue({
+			token: "expiredToken",
+			login: mockLogin,
+			logout: logoutMock,
+		});
+		getPosts.mockRejectedValue(new Error("Unable to fetch posts"));
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		render(<PostsPage />);
+		const navigateMock = useNavigate();
+
+		await waitFor(() => expect(logoutMock).toHaveBeenCalledTimes(1));
 		expect(navigateMock).toHaveBeenCalledWith("/login");
 	});
 

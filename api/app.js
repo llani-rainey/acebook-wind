@@ -6,6 +6,7 @@ const multer = require("multer")
 const usersRouter = require("./routes/users");
 const postsRouter = require("./routes/posts");
 const newsRouter = require("./routes/news")
+const friendsRouter = require("./routes/friends");
 const authenticationRouter = require("./routes/authentication");
 const tokenChecker = require("./middleware/tokenChecker");
 
@@ -23,6 +24,7 @@ app.use(express.json());
 app.use("/users", usersRouter);
 app.use("/posts", tokenChecker, postsRouter);
 app.use("/news", tokenChecker, newsRouter)
+app.use("/friends", tokenChecker, friendsRouter);
 app.use("/tokens", authenticationRouter);
 
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")))

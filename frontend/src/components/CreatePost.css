@@ -1,0 +1,109 @@
+.create-post-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  margin-bottom: var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.create-post-form textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 14px;
+  border: 1px solid var(--color-input-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.create-post-form textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.create-post-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.create-post-form input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.create-post-form input::file-selector-button {
+  padding: 10px 14px;
+  margin-right: var(--space-sm);
+  background: var(--color-primary-tint);
+  color: var(--color-primary-dark);
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-post-form button[type="submit"] {
+  padding: 10px 24px;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-post-form button[type="submit"]:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.create-post-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.create-post-form :is(textarea, input, button):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.image-preview-container {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.image-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.remove-image-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}

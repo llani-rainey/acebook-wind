@@ -118,11 +118,42 @@ async function deleteComment(req, res) {
   res.status(200).json({ message: "Comment deleted", token: token });
 }
 
+async function toggleCommentLike(req, res) {
+  const { id, commentId } = req.params;
+  if (!mongoose.isValidObjectId(id) || !mongoose.isValidObjectId(commentId)) {
+    return res.status(404).json({ message: "Comment not found" });
+  }
+
+  const comment = await Comment.findOne({ _id: commentId, post: id });
+  if (!comment) {
+    return res.status(404).json({ message: "Comment not found" });
+  }
+
+  const alreadyLiked = comment.likes.some(
+    (likeId) => likeId.toString() === req.user_id,
+  );
+
+  // $addToSet means a user can only ever appear once in likes.
+  // timestamps: false stops a like from changing updatedAt, which would
+  // otherwise make the comment show as "(edited)".
+  const updated = await Comment.findOneAndUpdate(
+    { _id: comment._id },
+    alreadyLiked
+      ? { $pull: { likes: req.user_id } }
+      : { $addToSet: { likes: req.user_id } },
+    { new: true, timestamps: false },
+  ).populate("author", "username profileImage");
+
+  const token = generateToken(req.user_id);
+  res.status(200).json({ comment: updated, token: token });
+}
+
 const CommentsController = {
   getComments: getComments,
   createComment: createComment,
   updateComment: updateComment,
   deleteComment: deleteComment,
+  toggleCommentLike: toggleCommentLike,
 };
 
 module.exports = CommentsController;

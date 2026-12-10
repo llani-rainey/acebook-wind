@@ -36,3 +36,28 @@
 .sidebar svg {
   width: 20px;
 }
+
+@media (max-width: 768px) {
+  .sidebar {
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    padding: var(--space-sm);
+    gap: 4px;
+    position: static;
+  }
+
+  .sidebar a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 4px;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .sidebar svg {
+    width: 20px;
+  }
+}
