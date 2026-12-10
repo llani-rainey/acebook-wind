@@ -16,7 +16,7 @@ export function PostsPage() {
 	const [now, setNow] = useState(() => Date.now());
 
 	const navigate = useNavigate();
-  	const { token, login } = useAuth();
+  	const { token, login, logout } = useAuth();
 	
 	useEffect(() => {
 		const interval = setInterval(() => {
@@ -37,6 +37,7 @@ export function PostsPage() {
 			login(data.token);
 		} catch (err) {
 			console.error(err);
+			logout();
 			navigate("/login");
 		}
 	}
