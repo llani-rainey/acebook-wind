@@ -1,11 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { createPost } from "../services/posts";
+import "./CreatePost.css"
+
 
 function CreatePost(props) {
   const [message, setMessage] = useState("");
   const [image, setImage] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const fileInputRef = useRef(null);
 
@@ -36,15 +39,16 @@ function CreatePost(props) {
     }
   }
 
-  async function handleSubmit(event) {
+   async function handleSubmit(event) {
     event.preventDefault();
 
     if (!message.trim() && !image) return;
 
     setIsSubmitting(true);
+    setError("");
     try {
       const token = localStorage.getItem("token");
-      
+
       await createPost(token, message, image);
 
       setMessage("");
@@ -52,6 +56,7 @@ function CreatePost(props) {
       props.onPostCreated();
     } catch (error) {
       console.error("Failed to create post:", error);
+      setError(error.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -65,6 +70,11 @@ function CreatePost(props) {
         placeholder="Create post"
         rows="3"
       />
+        {error && (
+        <p role="alert" style={{ color: "var(--color-danger)", fontSize: "14px", margin: "8px 0 0 0" }}>
+          {error}
+        </p>
+      )}
 
       {/* Image Preview Section */}
       {previewUrl && (
