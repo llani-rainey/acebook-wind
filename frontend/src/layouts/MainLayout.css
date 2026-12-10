@@ -4,12 +4,24 @@
   padding: 20px;
   min-height: 100vh;
   width: 100%;
-  background-color: #EEF3F2;
+  background-color: #eef3f2;
   box-sizing: border-box;
 }
 
 .page-content {
   flex: 1;
   min-width: 0;
-  color: #1B2B2A;
+  color: #1b2b2a;
+}
+
+@media (max-width: 768px) {
+  .main-layout {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .page-content {
+    width: 100%;
+  }
 }

@@ -88,17 +88,6 @@ describe("NavBar", () => {
 			expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
 		});
 
-		test("still shows the home icon link", () => {
-			renderNavBar({ isLoggedIn: true });
-
-			const postsLinks = screen
-				.getAllByRole("link")
-				.filter((link) => link.getAttribute("href") === "/posts");
-
-			// Logo + home icon
-			expect(postsLinks).toHaveLength(2);
-		});
-
 		test("calls logout when the log out button is clicked", async () => {
 			const user = userEvent.setup();
 			const { logout } = renderNavBar({ isLoggedIn: true });

@@ -3,7 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import LogoutButton from "../LogoutButton";
 import "./NavBar.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faHouse, faFan } from "@fortawesome/free-solid-svg-icons";
+import { faFan } from "@fortawesome/free-solid-svg-icons";
 
 function NavBar() {
 	const { isLoggedIn } = useAuth();
@@ -21,12 +21,7 @@ function NavBar() {
 			</div>
 			<div className="nav_links_container">
 				{isLoggedIn ? (
-					<>
-						<Link to="/posts">
-							<FontAwesomeIcon icon={faHouse} size="2x" />
-						</Link>
 						<LogoutButton />
-					</>
 				) : (
 					<>
 						{pathname !== "/signup" && <Link to="/signup">Sign up</Link>}
