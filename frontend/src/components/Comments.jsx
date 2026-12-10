@@ -4,9 +4,11 @@ import {
 	createComment,
 	updateComment,
 	deleteComment,
+	toggleCommentLike,
 } from "../services/comments";
 import { getUserIdFromToken } from "../utils/currentUser";
 import { useAuth } from "../context/AuthContext";
+import LikeButton from "./LikeButton";
 import "./Comments.css";
 
 const MAX_LENGTH = 500;
@@ -20,6 +22,7 @@ function Comments({ postId }) {
 	const [editBody, setEditBody] = useState("");
 	const { login } = useAuth();
 	const [isSaving, setIsSaving] = useState(false);
+	const [likingIds, setLikingIds] = useState(() => new Set());
 
 	// The logged in user's id doesn't change while the page is open, so read it once.
 	const [currentUserId] = useState(() =>
@@ -111,6 +114,27 @@ function Comments({ postId }) {
 		}
 	}
 
+	async function handleLike(commentId) {
+		setError(null);
+		setLikingIds((prev) => new Set(prev).add(commentId));
+		try {
+			const token = localStorage.getItem("token");
+			const data = await toggleCommentLike(token, postId, commentId);
+			setComments((prev) =>
+				prev.map((c) => (c._id === commentId ? data.comment : c)),
+			);
+			login(data.token);
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setLikingIds((prev) => {
+				const next = new Set(prev);
+				next.delete(commentId);
+				return next;
+			});
+		}
+	}
+
 	return (
 		<section className="comments" aria-label="Comments">
 			{comments.length > 0 && (
@@ -160,19 +184,31 @@ function Comments({ postId }) {
 									</p>
 								)}
 
-								{isOwn && !isEditing && (
-									<div className="comment-actions">
-										<button type="button" onClick={() => startEditing(comment)}>
-											Edit
-										</button>
-										<button
-											type="button"
-											onClick={() => handleDelete(comment._id)}
-										>
-											Delete
-										</button>
-									</div>
-								)}
+								<div className="comment-actions">
+									<LikeButton
+										likes={comment.likes}
+										currentUserId={currentUserId}
+										onLike={() => handleLike(comment._id)}
+										itemLabel="comment"
+										disabled={likingIds.has(comment._id)}
+									/>
+									{isOwn && !isEditing && (
+										<>
+											<button
+												type="button"
+												onClick={() => startEditing(comment)}
+											>
+												Edit
+											</button>
+											<button
+												type="button"
+												onClick={() => handleDelete(comment._id)}
+											>
+												Delete
+											</button>
+										</>
+									)}
+								</div>
 							</li>
 						);
 					})}
