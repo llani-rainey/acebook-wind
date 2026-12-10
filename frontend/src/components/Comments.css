@@ -102,11 +102,13 @@
 
 .comment-actions {
   display: flex;
+  align-items: center;
   gap: var(--space-sm);
   margin-top: var(--space-sm);
+  font-size: 0.75rem;
 }
 
-.comment-actions button {
+.comment-actions button:not(.like-button) {
   padding: 0;
   border: none;
   background: none;
@@ -116,11 +118,11 @@
   cursor: pointer;
 }
 
-.comment-actions button:last-child {
+.comment-actions button:not(.like-button):last-child {
   color: var(--color-danger);
 }
 
-.comment-actions button:hover {
+.comment-actions button:not(.like-button):hover {
   text-decoration: underline;
 }
 
