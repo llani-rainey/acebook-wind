@@ -58,11 +58,13 @@
 
 .comment-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
   margin-top: 2px;
+  font-size: 0.75rem;
 }
 
-.comment-actions button {
+.comment-actions button:not(.like-button) {
   background: none;
   border: none;
   padding: 0;
@@ -72,7 +74,7 @@
   cursor: pointer;
 }
 
-.comment-actions button:hover {
+.comment-actions button:not(.like-button):hover {
   text-decoration: underline;
 }
 
