@@ -15,31 +15,33 @@ export function PostsPage() {
   const [sort, setSort] = useState("newest");
   const [now, setNow] = useState(() => Date.now());
 
-  const navigate = useNavigate();
-  const { token, login } = useAuth();
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 60_000);
-    return () => clearInterval(interval);
-  }, []);
+	const navigate = useNavigate();
+  	const { token, login, logout } = useAuth();
+	
+	useEffect(() => {
+		const interval = setInterval(() => {
+		setNow(Date.now());
+		}, 60_000);
+		return () => clearInterval(interval)
+	}, []);
 
   async function fetchPosts() {
     if (!token) {
       navigate("/login");
       return;
     }
+    
+		try {
+			const data = await getPosts(token);
+			setPosts(data.posts);
+			login(data.token);
+		} catch (err) {
+			console.error(err);
+			logout();
+			navigate("/login");
+		}
+	}
 
-    try {
-      const data = await getPosts(token);
-      setPosts(data.posts);
-      login(data.token);
-    } catch (err) {
-      console.error(err);
-      navigate("/login");
-    }
-  }
 
   useEffect(() => {
     fetchPosts();
