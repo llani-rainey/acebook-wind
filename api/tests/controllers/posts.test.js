@@ -560,4 +560,88 @@ describe("/posts", () => {
       expect(unchangedPost.message).toEqual("original");
     });
   });
+
+  describe("PATCH /posts/:id/like, when a valid token is present", () => {
+    test("adds the user's like when the post is not yet liked", async () => {
+      const post = new Post({ message: "Like me!", author: userId });
+      await post.save();
+
+      const response = await request(app)
+        .patch(`/posts/${post.id}/like`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+
+      const updatedPost = await Post.findById(post.id);
+      expect(updatedPost.likes.map((id) => id.toString())).toContain(
+        userId.toString(),
+      );
+    });
+
+    test("removes the user's like when the post is already liked", async () => {
+      const post = new Post({
+        message: "Unlike me!",
+        author: userId,
+        likes: [userId],
+      });
+      await post.save();
+
+      const response = await request(app)
+        .patch(`/posts/${post.id}/like`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+
+      const updatedPost = await Post.findById(post.id);
+      expect(updatedPost.likes.map((id) => id.toString())).not.toContain(
+        userId.toString(),
+      );
+    });
+
+    test("responds with a 404 when the post does not exist", async () => {
+      const missingId = new mongoose.Types.ObjectId();
+
+      const response = await request(app)
+        .patch(`/posts/${missingId}/like`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(404);
+    });
+
+    test("responds with a 400 when the post id is not a valid id", async () => {
+      const response = await request(app)
+        .patch("/posts/not-a-valid-id/like")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(400);
+    });
+
+    test("responds with a 401 when no token is provided", async () => {
+      const post = new Post({ message: "Protected post", author: userId });
+      await post.save();
+
+      // No token set
+      const response = await request(app).patch(`/posts/${post.id}/like`);
+
+      expect(response.status).toEqual(401);
+
+      const unchangedPost = await Post.findById(post.id);
+      expect(unchangedPost.likes).toHaveLength(0);
+    });
+
+    it("returns the post with the author populated after a like", async () => {
+      const post = new Post({ message: "Like me!", author: userId });
+      await post.save();
+
+      const res = await request(app)
+        .patch(`/posts/${post.id}/like`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(res.status).toBe(200);
+
+      // Populated = an object, not just an ID string
+      expect(typeof res.body.post.author).toBe("object");
+      expect(res.body.post.author._id).toBe(userId.toString());
+    });
+  });
 });

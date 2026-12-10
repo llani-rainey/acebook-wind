@@ -12,11 +12,11 @@ vi.mock("../../src/context/AuthContext", () => ({
 	useAuth: vi.fn(),
 }));
 
-function renderNavBar({ isLoggedIn, logout = vi.fn() }) {
+function renderNavBar({ isLoggedIn, logout = vi.fn(), path = "/" }) {
 	useAuth.mockReturnValue({ isLoggedIn, logout });
 
 	render(
-		<MemoryRouter>
+		<MemoryRouter initialEntries={[path]}>
 			<NavBar />
 		</MemoryRouter>,
 	);
@@ -26,8 +26,24 @@ function renderNavBar({ isLoggedIn, logout = vi.fn() }) {
 
 describe("NavBar", () => {
 	describe("when logged out", () => {
-		test("shows sign up and log in links", () => {
-			renderNavBar({ isLoggedIn: false });
+		test("shows only the log in link on the sign up page", () => {
+			renderNavBar({ isLoggedIn: false, path: "/signup" });
+
+			const loginLink = screen.getByRole("link", { name: "Log in" });
+			expect(loginLink.getAttribute("href")).toBe("/login");
+			expect(screen.queryByRole("link", { name: "Sign up" })).toBeNull();
+		});
+
+		test("shows only the sign up link on the log in page", () => {
+			renderNavBar({ isLoggedIn: false, path: "/login" });
+
+			const signupLink = screen.getByRole("link", { name: "Sign up" });
+			expect(signupLink.getAttribute("href")).toBe("/signup");
+			expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
+		});
+
+		test("shows sign up and log in links on other pages", () => {
+			renderNavBar({ isLoggedIn: false, path: "/" });
 
 			const signupLink = screen.getByRole("link", { name: "Sign up" });
 			const loginLink = screen.getByRole("link", { name: "Log in" });
@@ -35,6 +51,21 @@ describe("NavBar", () => {
 			expect(signupLink.getAttribute("href")).toBe("/signup");
 			expect(loginLink.getAttribute("href")).toBe("/login");
 		});
+
+		test.each(["/", "/signup", "/login"])(
+			"does not show the home icon link (path: %s)",
+			(path) => {
+				renderNavBar({ isLoggedIn: false, path });
+
+				// The logo (labelled "Home") is the only link to /posts
+				const postsLinks = screen
+					.getAllByRole("link")
+					.filter((link) => link.getAttribute("href") === "/posts");
+
+				expect(postsLinks).toHaveLength(1);
+				expect(postsLinks[0].getAttribute("aria-label")).toBe("Home");
+			},
+		);
 
 		test("does not show a log out button", () => {
 			renderNavBar({ isLoggedIn: false });
@@ -57,6 +88,17 @@ describe("NavBar", () => {
 			expect(screen.queryByRole("link", { name: "Log in" })).toBeNull();
 		});
 
+		test("still shows the home icon link", () => {
+			renderNavBar({ isLoggedIn: true });
+
+			const postsLinks = screen
+				.getAllByRole("link")
+				.filter((link) => link.getAttribute("href") === "/posts");
+
+			// Logo + home icon
+			expect(postsLinks).toHaveLength(2);
+		});
+
 		test("calls logout when the log out button is clicked", async () => {
 			const user = userEvent.setup();
 			const { logout } = renderNavBar({ isLoggedIn: true });
@@ -68,7 +110,7 @@ describe("NavBar", () => {
 	});
 
 	test.each([true, false])(
-		"always shows the home link (isLoggedIn: %s)",
+		"always shows the logo home link (isLoggedIn: %s)",
 		(isLoggedIn) => {
 			renderNavBar({ isLoggedIn });
 

@@ -1,86 +1,114 @@
 .post-card {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  text-align: left; 
-  background-color: #ffffff;
-  border: 1px solid #d8dfea; 
-  border-radius: 4px;
-  padding: 12px;
-  margin-bottom: 12px;
-  max-width: 550px;
-  font-family: "Lucida Grande", Tahoma, Verdana, Arial, sans-serif; /* Classic FB font stack */
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 12px;
+	text-align: left;
+	background-color: #ffffff;
+	border: 1px solid #d8dfea;
+	border-radius: 4px;
+	padding: 12px;
+	margin-bottom: 12px;
+	max-width: 550px;
+	font-family:
+		"Lucida Grande", Tahoma, Verdana, Arial, sans-serif; /* Classic FB font stack */
 }
 
 .post-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 2px;
-  object-fit: cover;
-  flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	border-radius: 2px;
+	object-fit: cover;
+	flex-shrink: 0;
 }
 
 .post-content {
-  flex: 1;
-  min-width: 0;
+	flex: 1;
+	min-width: 0;
 }
 
 .post-body {
-  margin: 0 0 8px 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: #333333;
+	margin: 0 0 8px 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #333333;
 }
 
 .post-author {
-  color: #07693d;
-  font-weight: bold;
-  margin-right: 6px;
+	color: #07693d;
+	font-weight: bold;
+	margin-right: 6px;
 }
 
 .post-message {
-  white-space: pre-wrap;
-  word-break: break-word;
+	white-space: pre-wrap;
+	word-break: break-word;
 }
 
 .post-message:last-child {
-  margin-bottom: 0;
+	margin-bottom: 0;
 }
 
 .post-image-container {
-  border-radius: 8px;
-  overflow: hidden;
+	border-radius: 8px;
+	overflow: hidden;
 }
 
 .post-image {
-  display: block;
-  max-width: 260px;
-  max-height: 200px;
-  width: auto;
-  height: auto;
-  object-fit: cover;
+	display: block;
+	max-width: 260px;
+	max-height: 200px;
+	width: auto;
+	height: auto;
+	object-fit: cover;
 }
 
 .post-footer {
-  margin-top: 6px;
-  font-size: 11px;
-  color: #777777;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+	margin-top: 6px;
+	font-size: 11px;
+	color: #777777;
+	display: flex;
+	align-items: center;
+	gap: 6px;
 }
 
 .post-action-link {
-  color: #06654c;
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 11px;
-  font-family: inherit;
-  cursor: pointer;
+	color: #06654c;
+	background: none;
+	border: none;
+	padding: 0;
+	font-size: 11px;
+	font-family: inherit;
+	cursor: pointer;
 }
 
 .post-action-link:hover {
-  text-decoration: underline;
+	text-decoration: underline;
+}
+
+.like-container {
+	display: flex;
+	gap: var(--space-xs);
+	color: var(--color-danger);
+	align-items: center;
+	justify-content: center;
+}
+
+.like-counter {
+	margin: 0;
+}
+
+.like-button {
+	background: none;
+	color: inherit;
+	border: none;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+	outline: inherit;
+	color: var(--color-danger);
+}
+
+.like-button:hover {
+	transform: scale(1.2);
 }

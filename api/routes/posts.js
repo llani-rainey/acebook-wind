@@ -13,6 +13,7 @@ router.post(
   validateAndSaveImage,
   PostsController.createPost,
 );
+router.patch("/:id/like", PostsController.toggleLike);
 router.delete("/:id", requireOwner(Post), PostsController.deletePost);
 router.patch("/:id", requireOwner(Post), PostsController.updatePost);
 

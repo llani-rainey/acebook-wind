@@ -1,9 +1,19 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useMemo } from "react";
+import { jwtDecode } from "jwt-decode";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
 	const [token, setToken] = useState(() => localStorage.getItem("token"));
+	const userId = useMemo(() => {
+		if (!token) return null;
+
+		try {
+			return jwtDecode(token).sub;
+		} catch {
+			return null;
+		}
+	}, [token]);
 
 	const login = (newToken) => {
 		localStorage.setItem("token", newToken);
@@ -17,6 +27,7 @@ export function AuthProvider({ children }) {
 
 	const value = {
 		token,
+		userId,
 		isLoggedIn: Boolean(token),
 		login,
 		logout,

@@ -2,22 +2,26 @@ import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { PostsPage } from "../../src/pages/Posts/PostsPage";
-import { getPosts } from "../../src/services/posts";
-import { useNavigate } from "react-router";
+import { getPosts, toggleLike } from "../../src/services/posts";
+import { useNavigate, MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { useAuth } from "../../src/context/AuthContext";
 
-// Mocking the getPosts service
-vi.mock("../../src/services/posts", () => {
-	const getPostsMock = vi.fn();
-	return { getPosts: getPostsMock };
-});
+// Mocking the service functions
+vi.mock("../../src/services/posts", () => ({
+	getPosts: vi.fn(),
+	toggleLike: vi.fn(),
+}));
 
-// Mocking React Router's useNavigate function
-vi.mock("react-router", () => {
-	const navigateMock = vi.fn();
-	const useNavigateMock = () => navigateMock; // Create a mock function for useNavigate
-	return { useNavigate: useNavigateMock };
+vi.mock("react-router", async (importOriginal) => {
+  const actual = await importOriginal();
+
+  const navigateMock = vi.fn();
+
+  return {
+    ...actual,
+    useNavigate: () => navigateMock,
+  };
 });
 
 // Mocking the Context
@@ -25,10 +29,17 @@ vi.mock("../../src/context/AuthContext", () => ({
 	useAuth: vi.fn(),
 }));
 
+const mockLogin = vi.fn();
+
 describe("Posts Page", () => {
 	beforeEach(() => {
-		window.localStorage.removeItem("token");
-		useAuth.mockReturnValue({ logout: vi.fn(), login: vi.fn() });
+		mockLogin.mockClear();
+		useAuth.mockReturnValue({
+			token: "testToken",
+			login: mockLogin,
+			userId: "user-1",
+			logout: vi.fn(),
+		});
 	});
 
 	test("It displays posts from the backend", async () => {
@@ -38,14 +49,24 @@ describe("Posts Page", () => {
 
 		getPosts.mockResolvedValue({ posts: mockPosts, token: "newToken" });
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 
 		const post = await screen.findByRole("article");
 		expect(post.textContent).toContain("Test Post 1");
 	});
 
 	test("It navigates to login if no token is present", async () => {
-		render(<PostsPage />);
+		useAuth.mockReturnValue({ token: null, login: mockLogin });
+
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 		const navigateMock = useNavigate();
 		expect(navigateMock).toHaveBeenCalledWith("/login");
 	});
@@ -59,17 +80,24 @@ describe("Posts Page", () => {
 		];
 		getPosts.mockResolvedValue({ posts: mockPosts, token: "newToken" });
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 		await screen.findAllByRole("article");
 
-		await userEvent.type(screen.getByPlaceholderText("Search posts"), "noodles");
+		await userEvent.type(
+			screen.getByPlaceholderText("Search posts"),
+			"noodles",
+		);
 
 		const posts = screen.getAllByRole("article");
 		expect(posts.length).toEqual(1);
 		expect(posts[0].textContent).toContain("instant noodles");
 	});
 
-		test("It shows the newest posts first by default", async () => {
+	test("It shows the newest posts first by default", async () => {
 		window.localStorage.setItem("token", "testToken");
 
 		const mockPosts = [
@@ -78,7 +106,11 @@ describe("Posts Page", () => {
 		];
 		getPosts.mockResolvedValue({ posts: mockPosts, token: "newToken" });
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 
 		const posts = await screen.findAllByRole("article");
 		expect(posts[0].textContent).toContain("new post");
@@ -94,7 +126,11 @@ describe("Posts Page", () => {
 		];
 		getPosts.mockResolvedValue({ posts: mockPosts, token: "newToken" });
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 		await screen.findAllByRole("article");
 
 		await userEvent.selectOptions(screen.getByRole("combobox"), "oldest");
@@ -114,7 +150,11 @@ describe("Posts Page", () => {
 		];
 		getPosts.mockResolvedValue({ posts: mockPosts, token: "newToken" });
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 		await screen.findAllByRole("article");
 
 		await userEvent.selectOptions(screen.getByRole("combobox"), "liked");
@@ -126,18 +166,72 @@ describe("Posts Page", () => {
 	});
 
 	test("It saves the refreshed token through the auth context", async () => {
-		window.localStorage.setItem("token", "testToken");
 		const loginMock = vi.fn();
-		useAuth.mockReturnValue({ login: loginMock });
+		useAuth.mockReturnValue({ token: "testToken", login: loginMock });
 
 		getPosts.mockResolvedValue({
 			posts: [{ _id: "1", message: "hello" }],
 			token: "newToken",
 		});
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 		await screen.findByRole("article");
 
 		expect(loginMock).toHaveBeenCalledWith("newToken");
+	});
+
+	test("It shows the unlike button after a post is liked", async () => {
+		getPosts.mockResolvedValue({
+			posts: [{ _id: "post123", message: "Hello", likes: [] }],
+			token: "newToken",
+		});
+		toggleLike.mockResolvedValue({
+			post: { _id: "post123", message: "Hello", likes: ["user-1"] },
+			token: "newerToken",
+		});
+
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
+
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Like post" }),
+		);
+
+		expect(
+			await screen.findByRole("button", { name: "Unlike post" }),
+		).toBeTruthy();
+		expect(toggleLike).toHaveBeenCalledWith("testToken", "post123");
+		expect(mockLogin).toHaveBeenCalledWith("newerToken");
+	});
+
+	test("It increases the like count after a post is liked", async () => {
+		getPosts.mockResolvedValue({
+			posts: [{ _id: "post123", message: "Hello", likes: ["user-2"] }],
+			token: "newToken",
+		});
+		toggleLike.mockResolvedValue({
+			post: { _id: "post123", message: "Hello", likes: ["user-2", "user-1"] },
+			token: "newerToken",
+		});
+
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
+
+		expect(await screen.findByText("1")).toBeTruthy();
+
+		await userEvent.click(screen.getByRole("button", { name: "Like post" }));
+
+		expect(await screen.findByText("2")).toBeTruthy();
+		expect(screen.queryByText("1")).toBeNull();
 	});
 });
