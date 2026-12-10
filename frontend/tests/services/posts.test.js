@@ -1,7 +1,7 @@
 import createFetchMock from "vitest-fetch-mock";
 import { describe, expect, vi } from "vitest";
 
-import { getPosts, createPost, toggleLike } from "../../src/services/posts";
+import { getPosts, createPost, toggleLike, deletePost } from "../../src/services/posts";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -140,6 +140,44 @@ describe("posts service", () => {
 
 			expect(error).toBeDefined();
 			expect(error.message).toEqual("Unable to like post");
+		});
+	});
+
+	describe("deletePost", () => {
+		test("sends a DELETE request to /posts/:id with the token", async () => {
+			fetch.mockResponseOnce(
+				JSON.stringify({ message: "Post deleted", token: "newToken" }),
+				{ status: 200 },
+			);
+
+			await deletePost("testToken", "post123");
+
+			const fetchArguments = fetch.mock.lastCall;
+			const url = fetchArguments[0];
+			const options = fetchArguments[1];
+
+			// TODO(human): 3 expects: the url (no /like), the method, the Authorization header
+		});
+
+		test("returns the new token", async () => {
+			// TODO(human): mockResponseOnce with the same reply shape as above
+
+			// TODO(human): const data = await deletePost(...)
+
+			// TODO(human): expect data.token to equal the token you faked
+		});
+
+		test("rejects with an error if the status is not 200", async () => {
+			// TODO(human): fake a 403 reply (someone else's post), any message body
+
+			let error;
+			try {
+				// TODO(human): call deletePost
+			} catch (err) {
+				error = err;
+			}
+
+			// TODO(human): expect error to be defined, and its message to be "Unable to delete post"
 		});
 	});
 });

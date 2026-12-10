@@ -65,3 +65,21 @@ export async function toggleLike(token, postId) {
 
 	return data;
 }
+
+export async function deletePost(token, postId) {
+	const requestOptions = {
+		method: "DELETE",
+		headers: {
+			Authorization: `Bearer ${token}`,
+		},
+	};
+
+	const response = await fetch(`${BACKEND_URL}/posts/${postId}`, requestOptions);
+
+	if (response.status !== 200) {
+		throw new Error("Unable to delete post");
+	}
+
+	const data = await response.json();
+	return data;
+}
