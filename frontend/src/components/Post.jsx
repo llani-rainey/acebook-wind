@@ -97,3 +97,5 @@ function Post({ post, onLike, now }) {
 		</article>
 	);
 }
+
+export default Post;
