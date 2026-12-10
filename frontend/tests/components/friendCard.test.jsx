@@ -5,14 +5,13 @@ import "@testing-library/jest-dom/vitest";
 import { MemoryRouter } from "react-router";
 
 import { FriendCard } from "../../src/components/FriendCard";
-import { addFriend, removeFriend } from "../../src/services/friends";
+import { removeFriend } from "../../src/services/friends";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 // The card is presentational, but it mounts a real FriendButton, so the
 // service is mocked to keep the toggle from reaching a backend.
 vi.mock("../../src/services/friends", () => ({
-  addFriend: vi.fn(),
   removeFriend: vi.fn(),
 }));
 
