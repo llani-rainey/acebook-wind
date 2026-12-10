@@ -13,8 +13,8 @@ router.post(
   validateAndSaveImage,
   PostsController.createPost,
 );
-router.delete("/:id", requireOwner(Post), PostsController.deletePost); // runs in order
-// router.patch("/:id", PostsController.updatePost);
+router.delete("/:id", requireOwner(Post), PostsController.deletePost);
+router.patch("/:id", requireOwner(Post), PostsController.updatePost);
 
 router.get("/:id/comments", CommentsController.getComments);
 router.post("/:id/comments", CommentsController.createComment);

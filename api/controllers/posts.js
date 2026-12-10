@@ -28,12 +28,8 @@ async function createPost(req, res) {
   }
 }
 
-/**
- * @param {import("express").Request} req
- * @param {import("express").Response} res
- */
 async function deletePost(req, res) {
-  // requireOwner has already found the post and checked ownership (req.doc) 
+  // requireOwner has already found the post and checked ownership (req.doc)
   await req.doc.deleteOne();
   // also remove every comment that belongs to this post, so none are left pointing at nothing
   await Comment.deleteMany({ post: req.doc._id });
@@ -42,10 +38,24 @@ async function deletePost(req, res) {
   res.status(200).json({ message: "Post deleted", token: newToken });
 }
 
+async function updatePost(req, res) {
+  req.doc.message = req.body.message;
+
+  try {
+    await req.doc.save(); // message is required by the schema, so an empty one makes save() throw a ValidationError → 400
+  } catch (err) {
+    return res.status(400).json({ message: "Post could not be updated" });
+  }
+
+  const newToken = generateToken(req.user_id);
+  res.status(200).json({ message: "Post updated", token: newToken });
+}
+
 const PostsController = {
   getAllPosts: getAllPosts,
   createPost: createPost,
   deletePost: deletePost,
+  updatePost: updatePost,
 };
 
 module.exports = PostsController;

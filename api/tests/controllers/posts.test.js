@@ -334,7 +334,7 @@ describe("/posts", () => {
     });
   });
   describe("DELETE /posts/:id", () => {
-    test("lets the author delete their post", async () => {
+    test("lets the author delete their own post (200)", async () => {
       const post = new Post({ message: "test", author: userId });
       await post.save();
       expect(await Post.countDocuments()).toEqual(1);
@@ -346,6 +346,87 @@ describe("/posts", () => {
       expect(response.status).toEqual(200);
       expect(await Post.countDocuments()).toEqual(0);
     });
+
+    test("deletes the post's comments too (200)", async () => {
+      const post = new Post({ message: "test", author: userId });
+      await post.save();
+      const comment = new Comment({
+        body: "nice fan",
+        author: userId,
+        post: post._id,
+      });
+      await comment.save();
+      expect(await Comment.countDocuments()).toEqual(1);
+
+      const response = await request(app)
+        .delete(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+      expect(await Comment.countDocuments()).toEqual(0);
+    });
+
+    test("leaves comments on other posts alone (200)", async () => {
+      const postToDelete = new Post({ message: "delete me", author: userId });
+      await postToDelete.save();
+      const otherPost = new Post({ message: "keep me", author: userId });
+      await otherPost.save();
+      await new Comment({
+        body: "bye",
+        author: userId,
+        post: postToDelete._id,
+      }).save();
+      await new Comment({
+        body: "stay",
+        author: userId,
+        post: otherPost._id,
+      }).save();
+      expect(await Comment.countDocuments()).toEqual(2);
+
+      const response = await request(app)
+        .delete(`/posts/${postToDelete.id}`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(200);
+      // only the other post's comment survives, so this would fail with deleteMany({})
+      const remaining = await Comment.find();
+      expect(remaining.length).toEqual(1);
+      expect(remaining[0].body).toEqual("stay");
+    });
+
+    test("responds with a 401 when not logged in", async () => {
+      const post = new Post({ message: "test", author: userId });
+      await post.save();
+
+      // no Authorization header, so tokenChecker rejects it before requireOwner runs
+      const response = await request(app).delete(`/posts/${post.id}`);
+
+      expect(response.status).toEqual(401);
+      expect(await Post.countDocuments()).toEqual(1);
+    });
+
+    test("responds with a 404 when the post id is invalid", async () => {
+      // not a valid MongoDB id shape, so it's rejected before any DB lookup
+      const response = await request(app)
+        .delete("/posts/not-a-real-id")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(404);
+    });
+
+    test("responds with a 404 when trying to delete a post that doesn't exist", async () => {
+      // a random valid-shaped id that was never saved, so no post has it
+      // valid shape so it gets past the id check and reaches the "does it exist?" lookup
+      // only need a value for the URL; saving anything would make the post exist
+      const missingId = new mongoose.Types.ObjectId();
+
+      const response = await request(app)
+        .delete(`/posts/${missingId}`)
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toEqual(404);
+    });
+
     test("responds with a 403 when trying to delete someone else's post", async () => {
       const post = new Post({ message: "test", author: userId });
       await post.save();
@@ -365,41 +446,118 @@ describe("/posts", () => {
       expect(response.status).toEqual(403);
       expect(await Post.countDocuments()).toEqual(1);
     });
-    test("responds with a 404 when trying to delete a post that doesn't exist", async () => {
-      // a random valid-shaped id that was never saved, so no post has it
-      // valid shape so it gets past the id check and reaches the "does it exist?" lookup
-      // only need a value for the URL; saving anything would make the post exist
-      const missingId = new mongoose.Types.ObjectId();
+  });
 
-      const response = await request(app)
-        .delete(`/posts/${missingId}`)
-        .set("Authorization", `Bearer ${token}`);
-
-      expect(response.status).toEqual(404);
-    });
-
-    test("responds with a 404 when the post id is invalid", async () => {
-      // not a valid MongoDB id shape, so it's rejected before any DB lookup
-      const response = await request(app)
-        .delete("/posts/not-a-real-id")
-        .set("Authorization", `Bearer ${token}`);
-
-      expect(response.status).toEqual(404);
-    });
-
-    test("deletes the post's comments too", async () => {
-      const post = new Post({ message: "test", author: userId });
+  describe("PATCH /posts/:id", () => {
+    // success first, then failures in the order the checks run
+    test("lets the author edit their own post (200)", async () => {
+      const post = new Post({ message: "nice fan", author: userId });
       await post.save();
-      const comment = new Comment({ body: "nice fan", author: userId, post: post._id });
-      await comment.save();
-      expect(await Comment.countDocuments()).toEqual(1);
 
       const response = await request(app)
-        .delete(`/posts/${post.id}`)
-        .set("Authorization", `Bearer ${token}`);
+        .patch(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "This is my edited message" });
 
       expect(response.status).toEqual(200);
-      expect(await Comment.countDocuments()).toEqual(0);
+      // re-fetch: `post` above is the test's old copy, the server changed the DB copy
+      const updatedPost = await Post.findById(post.id);
+      expect(updatedPost.message).toEqual("This is my edited message");
+    });
+
+    test("ignores an author sent in the request body (200)", async () => {
+      const post = new Post({ message: "nice fan", author: userId });
+      await post.save();
+      const otherUser = new User({
+        email: "otherUser@test.com",
+        password: "12345678",
+        username: "otherUser",
+      });
+      await otherUser.save();
+
+      // the author tries to sneak a different author in alongside the edit
+      const response = await request(app)
+        .patch(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "edited", author: otherUser.id });
+
+      expect(response.status).toEqual(200);
+      const updatedPost = await Post.findById(post.id);
+      expect(updatedPost.message).toEqual("edited");
+      expect(updatedPost.author.toString()).toEqual(user.id);
+    });
+
+    // tokenChecker
+    test("responds with a 401 when not logged in", async () => {
+      const post = new Post({ message: "original", author: userId });
+      await post.save();
+
+      const response = await request(app)
+        .patch(`/posts/${post.id}`) // no use of set for authorization as they aren't logged in
+        .send({ message: "edited" });
+
+      expect(response.status).toEqual(401);
+      const unchangedPost = await Post.findById(post.id);
+      expect(unchangedPost.message).toEqual("original");
+    });
+
+    // gate 1 - low cost string check i.e isn't a valid doc id shape
+    test("responds with a 404 when the post id is invalid", async () => {
+      const response = await request(app)
+        .patch("/posts/not_a_real_id_shape")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "edited" });
+
+      expect(response.status).toEqual(404);
+    });
+
+    // gate 2
+    test("responds with a 404 when trying to edit a post that doesn't exist", async () => {
+      const fakeDocId = new mongoose.Types.ObjectId();
+
+      const response = await request(app)
+        .patch(`/posts/${fakeDocId}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "test" });
+
+      expect(response.status).toEqual(404);
+    });
+
+    // gate 3
+    test("responds with a 403 when trying to edit someone else's post", async () => {
+      const post = new Post({ author: userId, message: "original"});
+      await post.save();
+      const otherUser = new User({
+        email: "otherUser@test.com",
+        password: "12345678",
+        username: "otherUser",
+      });
+      await otherUser.save();
+      const otherToken = createToken(otherUser.id);
+
+      const response = await request(app)
+        .patch(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${otherToken}`)
+        .send({ message: "attempt to edit someone else's post hehe" });
+
+      expect(response.status).toEqual(403);
+      const unchangedPost = await Post.findById(post.id);
+      expect(unchangedPost.message).toEqual("original");
+    });
+
+    // updatePost
+    test("responds with a 400 when the message is empty", async () => {
+      const post = new Post({ message: "original", author: userId });
+      await post.save();
+
+      const response = await request(app)
+        .patch(`/posts/${post.id}`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ message: "" });
+
+      expect(response.status).toEqual(400);
+      const unchangedPost = await Post.findById(post.id);
+      expect(unchangedPost.message).toEqual("original");
     });
   });
 });
