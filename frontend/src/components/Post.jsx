@@ -1,32 +1,12 @@
-import React from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faHeart } from "@fortawesome/free-regular-svg-icons";
-import { faHeart as solidHeart } from "@fortawesome/free-solid-svg-icons";
+import { Link } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import Comments from "./Comments";
+import LikeButton from "./LikeButton";
 import { formatTimeAgo } from "../utils/formatTimeAgo";
 import "./Post.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 const DEFAULT_AVATAR = "/images/fanStock.jpg";
-
-function LikeButton({ post, currentUserId, onLike }) {
-	const isLiked = (post.likes || []).includes(currentUserId);
-	const likeCount = post.likes?.length ?? 0;
-
-	return (
-		<div className="like-container">
-			<button
-				className="like-button"
-				aria-label={isLiked ? "Unlike post" : "Like post"}
-				onClick={() => onLike(post._id)}
-			>
-				<FontAwesomeIcon icon={isLiked ? solidHeart : faHeart} />
-			</button>
-			{likeCount > 0 && <p className="like-counter">{likeCount}</p>}
-		</div>
-	);
-}
 
 function Post({ post, onLike, now }) {
 	const { _id, message, imageUrl, author, createdAt } = post;
@@ -43,18 +23,20 @@ function Post({ post, onLike, now }) {
 			className="post-card"
 			style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}
 		>
-			<img
-				src={avatarSrc}
-				alt={author?.username || "User"}
-				className="post-avatar"
-				style={{
-					width: "48px",
-					height: "48px",
-					borderRadius: "4px",
-					objectFit: "cover",
-					flexShrink: 0,
-				}}
-			/>
+			<Link to={`/profile/${author?._id}`}>
+				<img
+					src={avatarSrc}
+					alt={author?.username || "User"}
+					className="post-avatar"
+					style={{
+						width: "48px",
+						height: "48px",
+						borderRadius: "4px",
+						objectFit: "cover",
+						flexShrink: 0,
+					}}
+				/>
+			</Link>
 
 			<div className="post-content" style={{ flex: 1 }}>
 				<p
@@ -62,7 +44,9 @@ function Post({ post, onLike, now }) {
 					style={{ margin: "0 0 8px 0", lineHeight: "1.4" }}
 				>
 					<strong className="post-author">
-						{author?.username || "Unknown User"}
+						<Link to={`/profile/${author?._id}`}>
+							{author?.username || "Unknown User"}
+						</Link>
 					</strong>
 					{message && <span className="post-message">{message}</span>}
 				</p>
@@ -96,7 +80,11 @@ function Post({ post, onLike, now }) {
 						alignItems: "center",
 					}}
 				>
-					<LikeButton post={post} currentUserId={userId} onLike={onLike} />
+					<LikeButton
+						likes={post.likes}
+						currentUserId={userId}
+						onLike={() => onLike?.(_id)}
+					/>
 
 					<span>·</span>
 

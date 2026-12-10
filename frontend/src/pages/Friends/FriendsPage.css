@@ -1,3 +1,34 @@
-h1 {
-  font-size: 1rem;
+.friends-page {
+  max-width: 640px;
+  margin: 20px auto;
+  padding: 0 16px;
+  text-align: left;
+  font-family: "Lucida Grande", Tahoma, Verdana, Arial, sans-serif;
+  color: #333333;
+}
+
+.friends-title {
+  margin: 0 0 16px 0;
+  font-size: 20px;
+  color: #1c2a47;
+  border-bottom: 1px solid #d8dfea;
+  padding-bottom: 8px;
+}
+
+.friends-status {
+  font-size: 12px;
+  color: #777777;
+  margin: 0 0 12px 0;
+}
+
+.friends-error {
+  background-color: #ffffff;
+  border: 1px solid #d8dfea;
+  padding: 12px;
+  font-size: 12px;
+  color: #a02b2b;
+}
+
+.friends-error p {
+  margin: 0;
 }

@@ -1,24 +1,53 @@
 import { useState, useEffect } from "react";
 import "./ProfilePage.css";
+import { useParams } from "react-router";
+import { useAuth } from "../../context/AuthContext";
+import { FriendButton } from "../../components/FriendButton";
+
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL
-const DEFAULT_AVATAR = "public/images/fanStock.jpg"
+const DEFAULT_AVATAR = "/images/fanStock.jpg"
 
 export const ProfilePage = () => {
     const [user, setUser] = useState(null);
     const [selectedFile, setSelectedFile] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(null);
     const [status, setStatus] = useState("");
+    const [isFriend, setIsFriend] = useState(false);
+    const { userId: profileId } = useParams();
+    const { token, userId: currentUserId } = useAuth();
 
-    const token = localStorage.getItem("token");
+    const isOwnProfile =
+      !profileId || profileId === currentUserId;
+
+    const endpoint = isOwnProfile
+      ? "/users/me"
+      : `/users/${profileId}`;
 
     useEffect(() => {
-        fetch(`${BACKEND_URL}/users/me`, {
-        headers: { Authorization: `Bearer ${token}` },
+      if (!token) return;
+
+      setUser(null);
+      setIsFriend(false);
+
+      fetch(`${BACKEND_URL}${endpoint}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error("Unable to retrieve profile");
+          }
+
+          return res.json();
         })
-        .then((res) => res.json())
-        .then((data) => setUser(data.user))
+        .then((data) => {
+          setUser(data.user);
+          setIsFriend(Boolean(data.isFriend));
+        })
         .catch((err) => console.error(err));
-    }, [token]);
+
+    }, [token, endpoint]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -71,22 +100,24 @@ export const ProfilePage = () => {
             alt={`${user.username}'s avatar`}
             className="profile-main-avatar"
           />
-          <form onSubmit={handleUpload} className="avatar-upload-form">
-            <label className="fb-file-label">
-              Change Picture
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                hidden
-              />
-            </label>
-            {selectedFile && (
-              <button type="submit" className="fb-btn-primary">
-                Save Picture
-              </button>
-            )}
-          </form>
+          {isOwnProfile && (
+            <form onSubmit={handleUpload} className="avatar-upload-form">
+              <label className="fb-file-label">
+                Change Picture
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  hidden
+                />
+              </label>
+              {selectedFile && (
+                <button type="submit" className="fb-btn-primary">
+                  Save Picture
+                </button>
+              )}
+            </form>
+          )}
           {status && <p className="upload-status">{status}</p>}
         </div>
 
@@ -104,6 +135,15 @@ export const ProfilePage = () => {
         <header className="profile-title-bar">
           <h1 className="profile-username">{user.username}</h1>
           <span className="profile-sub-status">Online</span>
+          {!isOwnProfile && (
+            <div className="profile-friend-action">
+              <FriendButton
+                user={user}
+                isFriend={isFriend}
+                onChanged={(_updatedUser, nowFriend) => setIsFriend(nowFriend)}
+              />
+            </div>
+          )}
         </header>
 
         {/* Future: User's Own Posts */}

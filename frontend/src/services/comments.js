@@ -86,3 +86,24 @@ export async function deleteComment(token, postId, commentId) {
 
   return response.json();
 }
+
+export async function toggleCommentLike(token, postId, commentId) {
+  const requestOptions = {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  };
+
+  const response = await fetch(
+    `${BACKEND_URL}/posts/${postId}/comments/${commentId}/like`,
+    requestOptions
+  );
+
+  if (response.status !== 200) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Unable to like comment");
+  }
+
+  return response.json();
+}

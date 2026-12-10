@@ -1,4 +1,5 @@
 const User = require("../models/user");
+const mongoose = require("mongoose");
 const argon2 = require("argon2");
 
 async function create(req, res) {
@@ -51,6 +52,32 @@ const getMe = async (req, res) => {
   }
 };
 
+// Loads any user's profile for the /profile/:id page.
+// added friends to the select list, as the friend function requires this available.
+// In practice this is not a privacy risk, given People You May Know is built off this
+// anyway.
+const getUser = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const user = await User.findById(req.params.id).select("username profileImage bio interests friends");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMe = user._id.toString() === req.user_id;
+    const isFriend = user.friends.some(
+      (id) => id.toString() === req.user_id
+    );
+
+    res.status(200).json({ user, isMe, isFriend });
+  } catch (err) {
+    res.status(500).json({ message: "Error retrieving profile", error: err.message });
+  }
+};
+
 const updateProfileImage = async (req, res) => {
   try {
     if (!req.file) {
@@ -70,10 +97,10 @@ const updateProfileImage = async (req, res) => {
   }
 };
 
-
 const UsersController = {
   create: create,
   getMe: getMe,
+  getUser: getUser,
   updateProfileImage: updateProfileImage,
 };
 

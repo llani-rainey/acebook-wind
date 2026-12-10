@@ -265,6 +265,45 @@ const postsData = [
   },
 ];
 
+const friendshipsData = [
+  ["desk_debbie", "handheld_hana"],
+  ["desk_debbie", "ceiling_cyril"],
+  ["desk_debbie", "tower_terry"],
+  ["desk_debbie", "box_bertie"],
+  ["desk_debbie", "usb_uma"],
+  ["ceiling_cyril", "tower_terry"],
+  ["ceiling_cyril", "box_bertie"],
+  ["ceiling_cyril", "vintage_vera"],
+  ["tower_terry", "handheld_hana"],
+  ["tower_terry", "heater_hattie"],
+  ["tower_terry", "pedestal_pete"],
+  ["box_bertie", "extractor_ed"],
+  ["box_bertie", "bladeless_bianca"],
+  ["box_bertie", "vintage_vera"],
+  ["extractor_ed", "bladeless_bianca"],
+  ["extractor_ed", "cpu_cass"],
+  ["bladeless_bianca", "folding_fiona"],
+  ["handheld_hana", "misting_milo"],
+  ["handheld_hana", "window_wendy"],
+  ["misting_milo", "window_wendy"],
+  ["turbine_tom", "industrial_ivan"],
+  ["turbine_tom", "pedestal_pete"],
+  ["turbine_tom", "window_wendy"],
+  ["turbine_tom", "cpu_cass"],
+  ["turbine_tom", "box_bertie"],
+  ["industrial_ivan", "pedestal_pete"],
+  ["industrial_ivan", "misting_milo"],
+  ["industrial_ivan", "attic_archie"],
+  ["pedestal_pete", "wall_walter"],
+  ["cpu_cass", "usb_uma"],
+  ["folding_fiona", "vintage_vera"],
+  ["clip_clara", "attic_archie"],
+  ["clip_clara", "box_bertie"],
+  ["attic_archie", "vintage_vera"],
+  ["heater_hattie", "attic_archie"],
+  ["heater_hattie", "vintage_vera"],
+];
+
 // `post` is an index into postsData (see the /* n */ numbers above).
 const commentsData = [
   { post: 0, author: "handheld_hana", body: "I'm literally your biggest fan" },
@@ -346,6 +385,23 @@ async function seed() {
     usersByName[user.username] = user;
   }
 
+  // Written after the users exist so the usernames can be swapped for _ids.
+  // Each pair is pushed onto both users, since nothing in the schema keeps
+  // the two sides in step.
+  for (const [usernameA, usernameB] of friendshipsData) {
+    const userA = usersByName[usernameA];
+    const userB = usersByName[usernameB];
+
+    await User.updateOne(
+      { _id: userA._id },
+      { $addToSet: { friends: userB._id } },
+    );
+    await User.updateOne(
+      { _id: userB._id },
+      { $addToSet: { friends: userA._id } },
+    );
+  }
+
   const posts = [];
   for (const postData of postsData) {
     const post = new Post({
@@ -369,8 +425,9 @@ async function seed() {
   }
 
   console.log(
-    `Seeded ${Object.keys(usersByName).length} users, ${posts.length} posts, ${comments.length} comments. ` +
-      `Log in with any username and password "${SEED_PASSWORD}".`,
+    `Seeded ${Object.keys(usersByName).length} users, ${posts.length} posts, ` +
+    `${comments.length} comments and ${friendshipsData.length} friendships. ` +
+    `Log in with any username and password "${SEED_PASSWORD}".`,
   );
 }
 

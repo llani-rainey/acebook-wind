@@ -34,10 +34,16 @@ export async function createPost(token, message, image) {
 		body: formData,
 	};
 
-	const response = await fetch(`${BACKEND_URL}/posts`, requestOptions);
+	let response;
+	try {
+		response = await fetch(`${BACKEND_URL}/posts`, requestOptions);
+	} catch {
+		throw new Error("Something went wrong, please try again");
+	}
 
 	if (response.status !== 201) {
-		throw new Error("Unable to create post");
+		const data = await response.json().catch(() => ({}));
+		throw new Error(data.message || "Unable to create post, please try again");
 	}
 
 	const data = await response.json();
