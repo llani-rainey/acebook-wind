@@ -1,3 +1,34 @@
+import React from "react";
+import { Link } from "react-router";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faHeart } from "@fortawesome/free-regular-svg-icons";
+import { faHeart as solidHeart } from "@fortawesome/free-solid-svg-icons";
+import { useAuth } from "../context/AuthContext";
+import Comments from "./Comments";
+import { formatTimeAgo } from "../utils/formatTimeAgo";
+import "./Post.css";
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const DEFAULT_AVATAR = "/images/fanStock.jpg";
+
+function LikeButton({ post, currentUserId, onLike }) {
+	const isLiked = (post.likes || []).includes(currentUserId);
+	const likeCount = post.likes?.length ?? 0;
+
+	return (
+		<div className="like-container">
+			<button
+				className="like-button"
+				aria-label={isLiked ? "Unlike post" : "Like post"}
+				onClick={() => onLike(post._id)}
+			>
+				<FontAwesomeIcon icon={isLiked ? solidHeart : faHeart} />
+			</button>
+			{likeCount > 0 && <p className="like-counter">{likeCount}</p>}
+		</div>
+	);
+}
+
 function Post({ post, onLike, now }) {
 	const { _id, message, imageUrl, author, createdAt } = post;
 	const { userId } = useAuth();
