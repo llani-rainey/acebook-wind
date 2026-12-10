@@ -1,9 +1,15 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
+import { MemoryRouter } from "react-router";
 
 import { ProfilePage } from "../../src/pages/Profile/ProfilePage";
-
+vi.mock("../../src/context/AuthContext", () => ({
+      useAuth: () => ({
+        token: "testToken",
+        userId: "user-1",
+      }),
+    }));
 describe("Profile Page", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -30,7 +36,11 @@ describe("Profile Page", () => {
       }),
     });
 
-    render(<ProfilePage />);
+    render(
+      <MemoryRouter initialEntries={["/profile"]}>
+        <ProfilePage />
+      </MemoryRouter>
+    );
 
     expect(await screen.findByText("john")).not.toBeNull();
     const avatar = screen.getByAltText("john's avatar");
@@ -59,7 +69,11 @@ describe("Profile Page", () => {
         }),
       });
 
-    render(<ProfilePage />);
+    render(
+      <MemoryRouter initialEntries={["/profile"]}>
+        <ProfilePage />
+      </MemoryRouter>
+    );
     await screen.findByText("john");
 
     const file = new File(["dummy-image-bytes"], "new-avatar.png", {

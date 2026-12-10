@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { expect, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
@@ -19,7 +20,11 @@ describe("Post", () => {
 	test("displays the message as an article", () => {
 		const testPost = { _id: "123", message: "test message" };
 
-		render(<Post post={testPost} />);
+		render(
+			<MemoryRouter>
+				<Post post={testPost} />
+			</MemoryRouter>,
+		);
 
 		const article = screen.getByRole("article");
 		expect(article.textContent).toContain("test message");
@@ -35,7 +40,11 @@ describe("Post", () => {
 			},
 		};
 
-		render(<Post post={testPost} />);
+		render(
+			<MemoryRouter>
+				<Post post={testPost} />
+			</MemoryRouter>,
+		);
 
 		expect(screen.getByText("sarah")).not.toBeNull();
 		expect(screen.getByText("hello with avatar")).not.toBeNull();
@@ -47,7 +56,11 @@ describe("Post", () => {
 	test("falls back to the default stock avatar and Unknown User when author is missing", () => {
 		const testPost = { _id: "125", message: "legacy post" };
 
-		render(<Post post={testPost} />);
+		render(
+			<MemoryRouter>
+				<Post post={testPost} />
+			</MemoryRouter>,
+		);
 
 		expect(screen.getByText("Unknown User")).not.toBeNull();
 
@@ -59,7 +72,11 @@ describe("Post", () => {
 		const onLike = vi.fn();
 		const post = { _id: "post123", message: "Hello", likes: [] };
 
-		render(<Post post={post} onLike={onLike} />);
+		render(
+			<MemoryRouter>
+				<Post post={post} onLike={onLike} />
+			</MemoryRouter>,
+		);
 
 		await userEvent.click(screen.getByRole("button", { name: "Like post" }));
 
@@ -70,7 +87,11 @@ describe("Post", () => {
 		test("does not show a like counter when there are no likes", () => {
 			const post = { _id: "post123", likes: [] };
 
-			render(<Post post={post} />);
+			render(
+				<MemoryRouter>
+					<Post post={post} />
+				</MemoryRouter>,
+			);
 
 			expect(screen.queryByText("0")).not.toBeInTheDocument();
 		});
@@ -78,7 +99,11 @@ describe("Post", () => {
 		test("shows the total number of likes", () => {
 			const post = { _id: "post123", likes: ["user1", "user2", "user3"] };
 
-			render(<Post post={post} />);
+			render(
+				<MemoryRouter>
+					<Post post={post} />
+				</MemoryRouter>,
+			);
 
 			expect(screen.getByText("3")).toHaveClass("like-counter");
 		});
@@ -86,7 +111,11 @@ describe("Post", () => {
 		test("does not crash when likes is missing", () => {
 			const post = { _id: "post123" };
 
-			render(<Post post={post} />);
+			render(
+				<MemoryRouter>
+					<Post post={post} />
+				</MemoryRouter>,
+			);
 
 			expect(screen.queryByText(/^\d+$/)).not.toBeInTheDocument();
 		});
@@ -102,7 +131,11 @@ describe("Post", () => {
 			token: "newToken",
 		});
 
-		render(<Post post={{ _id: "123", message: "test message" }} />);
+		render(
+			<MemoryRouter>
+				<Post post={{ _id: "123", message: "test message" }} />
+			</MemoryRouter>,
+		);
 
 		expect(await screen.findByText("a comment")).toBeTruthy();
 		expect(getComments).toHaveBeenCalledWith("testToken", "123");
@@ -122,7 +155,11 @@ describe("Post", () => {
 			},
 		};
 
-		render(<Post post={testPost} now={now} />);
+		render(
+			<MemoryRouter>
+				<Post post={testPost} now={now} />
+			</MemoryRouter>,
+		);
 
 		const timestamp = screen.getByText("5 minutes ago");
 

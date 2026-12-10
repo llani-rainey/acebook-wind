@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHeart } from "@fortawesome/free-regular-svg-icons";
 import { faHeart as solidHeart } from "@fortawesome/free-solid-svg-icons";
@@ -43,18 +44,20 @@ function Post({ post, onLike, now }) {
 			className="post-card"
 			style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}
 		>
-			<img
-				src={avatarSrc}
-				alt={author?.username || "User"}
-				className="post-avatar"
-				style={{
-					width: "48px",
-					height: "48px",
-					borderRadius: "4px",
-					objectFit: "cover",
-					flexShrink: 0,
-				}}
-			/>
+			<Link to={`/profile/${author?._id}`}>
+				<img
+					src={avatarSrc}
+					alt={author?.username || "User"}
+					className="post-avatar"
+					style={{
+						width: "48px",
+						height: "48px",
+						borderRadius: "4px",
+						objectFit: "cover",
+						flexShrink: 0,
+					}}
+				/>
+			</Link>
 
 			<div className="post-content" style={{ flex: 1 }}>
 				<p
@@ -62,7 +65,9 @@ function Post({ post, onLike, now }) {
 					style={{ margin: "0 0 8px 0", lineHeight: "1.4" }}
 				>
 					<strong className="post-author">
-						{author?.username || "Unknown User"}
+						<Link to={`/profile/${author?._id}`}>
+							{author?.username || "Unknown User"}
+						</Link>
 					</strong>
 					{message && <span className="post-message">{message}</span>}
 				</p>

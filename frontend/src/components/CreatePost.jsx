@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPost } from "../services/posts";
+import "./CreatePost.css"
+
 
 function CreatePost(props) {
   const [message, setMessage] = useState("");
