@@ -18,4 +18,6 @@ router.patch(
   UsersController.updateProfileImage
 );
 
+router.get("/:id", tokenChecker, UsersController.getById);
+
 module.exports = router;
