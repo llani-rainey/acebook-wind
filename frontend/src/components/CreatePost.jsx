@@ -68,7 +68,11 @@ function CreatePost(props) {
         placeholder="Create post"
         rows="3"
       />
-      {error && <p role="alert">{error}</p>}
+        {error && (
+        <p role="alert" style={{ color: "var(--color-danger)", fontSize: "14px", margin: "8px 0 0 0" }}>
+          {error}
+        </p>
+      )}
 
       {/* Image Preview Section */}
       {previewUrl && (
