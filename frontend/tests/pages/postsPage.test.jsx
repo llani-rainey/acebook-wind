@@ -221,7 +221,11 @@ describe("Posts Page", () => {
 			token: "newerToken",
 		});
 
-		render(<PostsPage />);
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
 
 		expect(await screen.findByText("1")).toBeTruthy();
 
