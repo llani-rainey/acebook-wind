@@ -127,4 +127,38 @@ describe("Post", () => {
       new Date(createdAt).toLocaleString()
     );
   });
+
+  test("links the author's username and profile picture to their profile", () => {
+    const testPost = {
+      _id: "post-123",
+      message: "A post from Sarah",
+      author: {
+        _id: "user-456",
+        username: "sarah",
+        profileImage: "/images/sarah.png",
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <Post post={testPost} />
+      </MemoryRouter>
+    );
+
+    const usernameLink = screen.getByText("sarah", {
+      selector: "a",
+    });
+
+    const avatar = screen.getByAltText("sarah");
+    const avatarLink = avatar.closest("a");
+
+    expect(usernameLink.getAttribute("href")).toBe(
+      "/profile/user-456"
+    );
+
+    expect(avatarLink.getAttribute("href")).toBe(
+      "/profile/user-456"
+    );
+  });
+
 });

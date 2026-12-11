@@ -122,8 +122,6 @@ export const ProfilePage = () => {
     };
 
     if (!user) return <p>Loading profile...</p>;
-    console.log("user object", user);
-    console.log("interests", user.interests);
     
     const currentAvatar = previewUrl
         ? previewUrl
