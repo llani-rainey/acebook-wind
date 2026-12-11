@@ -3,15 +3,17 @@ import "./ProfilePage.css";
 import Post from "../../components/Post";
 import { useParams } from "react-router";
 import { useAuth } from "../../context/AuthContext";
+import { FriendButton } from "../../components/FriendButton";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL
-const DEFAULT_AVATAR = "images/fanStock.jpg"
+const DEFAULT_AVATAR = "/images/fanStock.jpg"
 
 export const ProfilePage = () => {
     const [user, setUser] = useState(null);
     const [selectedFile, setSelectedFile] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(null);
     const [status, setStatus] = useState("");
+    const [isFriend, setIsFriend] = useState(false);
     const { userId: profileId } = useParams();
     const { token, userId: currentUserId } = useAuth();
     const [isEditingBio, setIsEditingBio] = useState(false);
@@ -32,6 +34,7 @@ export const ProfilePage = () => {
       if (!token) return;
 
       setUser(null);
+      setIsFriend(false);
 
       fetch(`${BACKEND_URL}${endpoint}`, {
         headers: {
@@ -45,7 +48,10 @@ export const ProfilePage = () => {
 
           return res.json();
         })
-        .then((data) => setUser(data.user))
+        .then((data) => {
+          setUser(data.user);
+          setIsFriend(Boolean(data.isFriend));
+        })
         .catch((err) => console.error(err));
 
     }, [token, endpoint]);
@@ -298,6 +304,15 @@ export const ProfilePage = () => {
         <header className="profile-title-bar">
           <h1 className="profile-username">{user.username}</h1>
           <span className="profile-sub-status">Online</span>
+          {!isOwnProfile && (
+            <div className="profile-friend-action">
+              <FriendButton
+                user={user}
+                isFriend={isFriend}
+                onChanged={(_updatedUser, nowFriend) => setIsFriend(nowFriend)}
+              />
+            </div>
+          )}
         </header>
 
         {/* User's Own Posts */}

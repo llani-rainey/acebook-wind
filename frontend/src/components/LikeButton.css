@@ -1,0 +1,32 @@
+.like-container {
+	display: flex;
+	gap: var(--space-xs);
+	color: var(--color-danger);
+	align-items: center;
+	justify-content: center;
+}
+
+.like-counter {
+	margin: 0;
+}
+
+.like-button {
+	background: none;
+	color: inherit;
+	border: none;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+	outline: inherit;
+	color: var(--color-danger);
+}
+
+.like-button:hover {
+	transform: scale(1.2);
+}
+
+.like-button:disabled {
+	cursor: wait;
+	opacity: 0.6;
+	transform: none;
+}

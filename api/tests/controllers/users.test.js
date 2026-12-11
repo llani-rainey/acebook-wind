@@ -1,6 +1,7 @@
 const request = require("supertest");
 const path = require("path");
 const fs = require("fs/promises");
+const mongoose = require("mongoose");
 
 const app = require("../../app");
 const User = require("../../models/user");
@@ -18,7 +19,7 @@ describe("/users", () => {
 
   afterAll(async () => {
     for (const filePath of uploadedFiles) {
-      await fs.unlink(filePath).catch(() => {});
+      await fs.unlink(filePath).catch(() => { });
     }
   });
 
@@ -130,6 +131,130 @@ describe("/users", () => {
     });
   });
 
+  // Tests for a friend's user page
+  describe("GET /users/:id", () => {
+    let viewer;
+    let viewerToken;
+    let target;
+
+    beforeEach(async () => {
+      viewer = await User.create({
+        email: "viewer@email.com",
+        password: "hashedpassword123",
+        username: "viewer",
+      });
+      target = await User.create({
+        email: "target@email.com",
+        password: "hashedpassword123",
+        username: "target",
+        bio: "Keeps things moving",
+        interests: "Spinning",
+      });
+      viewerToken = generateToken(viewer._id);
+    });
+
+    test("returns 200 and the requested user", async () => {
+      const response = await request(app)
+        .get(`/users/${target.id}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.user.username).toBe("target");
+      expect(response.body.user.bio).toBe("Keeps things moving");
+      expect(response.body.user.interests).toBe("Spinning");
+    });
+
+    test("does not leak the password", async () => {
+      const response = await request(app)
+        .get(`/users/${target.id}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.body.user.password).toBeUndefined();
+    });
+
+    test("reports isMe false and isFriend false for a stranger", async () => {
+      const response = await request(app)
+        .get(`/users/${target.id}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.body.isMe).toBe(false);
+      expect(response.body.isFriend).toBe(false);
+    });
+
+    test("reports isMe true when viewing your own profile", async () => {
+      const response = await request(app)
+        .get(`/users/${viewer.id}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.body.isMe).toBe(true);
+      expect(response.body.isFriend).toBe(false);
+    });
+
+    test("reports isFriend true once they are friends", async () => {
+      await User.updateOne(
+        { _id: viewer._id },
+        { $addToSet: { friends: target._id } }
+      );
+      await User.updateOne(
+        { _id: target._id },
+        { $addToSet: { friends: viewer._id } }
+      );
+
+      const response = await request(app)
+        .get(`/users/${target.id}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.body.isFriend).toBe(true);
+    });
+
+    test("reports isFriend from their side of the friendship too", async () => {
+      // Only the target has the viewer in their friends list
+      await User.updateOne(
+        { _id: target._id },
+        { $addToSet: { friends: viewer._id } }
+      );
+
+      const response = await request(app)
+        .get(`/users/${target.id}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.body.isFriend).toBe(true);
+    });
+
+    test("returns 404 when the id is malformed", async () => {
+      const response = await request(app)
+        .get("/users/not-an-id")
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    test("returns 404 when the id is valid but no such user exists", async () => {
+      const response = await request(app)
+        .get(`/users/${new mongoose.Types.ObjectId()}`)
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    test("returns 401 when no token is provided", async () => {
+      const response = await request(app).get(`/users/${target.id}`);
+
+      expect(response.statusCode).toBe(401);
+    });
+
+    test("/users/me still resolves to the current user, not a user with id 'me'", async () => {
+      const response = await request(app)
+        .get("/users/me")
+        .set("Authorization", `Bearer ${viewerToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.user.username).toBe("viewer");
+      expect(response.body.isMe).toBeUndefined();
+    });
+  });
+
+  // Tests for profile pictures
   describe("PATCH /users/me/profile-image", () => {
     test("uploads a valid image, saves to /uploads, and updates profileImage", async () => {
       const user = await User.create({

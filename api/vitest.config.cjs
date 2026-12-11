@@ -12,6 +12,14 @@ module.exports = defineConfig({
     env: testEnv,
     reporters: ["verbose"], // Give more useful output
     fileParallelism: false, // Make sure our test files run one after another
-    exclude: ['tests/e2e/**']
+    exclude: ["tests/e2e/**"],
+    forceRerunTriggers: [
+      "**/app.js",
+      "**/routes/**",
+      "**/controllers/**",
+      "**/middleware/**",
+      "**/models/**",
+      "**/lib/**",
+    ],
   },
 });

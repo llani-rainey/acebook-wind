@@ -8,6 +8,7 @@ import {
   createComment,
   updateComment,
   deleteComment,
+  toggleCommentLike,
 } from "../../src/services/comments";
 
 vi.mock("../../src/services/comments");
@@ -203,6 +204,131 @@ describe("Comments", () => {
 
       expect(deleteComment).not.toHaveBeenCalled();
       expect(screen.getByText("My comment")).toBeTruthy();
+    });
+  });
+
+  describe("liking", () => {
+    const myToken = `header.${btoa(JSON.stringify({ sub: "me" }))}.signature`;
+
+    beforeEach(() => {
+      localStorage.setItem("token", myToken);
+      getComments.mockResolvedValue({
+        comments: [
+          {
+            _id: "c1",
+            body: "Nice one",
+            author: { _id: "them", username: "bob" },
+            likes: ["someone-else"],
+          },
+          {
+            _id: "c2",
+            body: "Already liked",
+            author: { _id: "them", username: "bob" },
+            likes: ["me", "someone-else"],
+          },
+        ],
+        token: myToken,
+      });
+    });
+
+    test("shows a like button and like count on each comment", async () => {
+      render(<Comments postId="post123" />);
+      await screen.findByText("Nice one");
+
+      expect(screen.getByRole("button", { name: "Like comment" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Unlike comment" })).toBeTruthy();
+      expect(screen.getByText("1").className).toContain("like-counter");
+      expect(screen.getByText("2").className).toContain("like-counter");
+    });
+
+    test("shows whether the current user has liked the comment", async () => {
+      render(<Comments postId="post123" />);
+      await screen.findByText("Nice one");
+
+      expect(
+        screen.getByRole("button", { name: "Like comment" }).getAttribute("aria-pressed"),
+      ).toEqual("false");
+      expect(
+        screen.getByRole("button", { name: "Unlike comment" }).getAttribute("aria-pressed"),
+      ).toEqual("true");
+    });
+
+    test("likes a comment and updates the count straight away", async () => {
+      toggleCommentLike.mockResolvedValue({
+        comment: {
+          _id: "c1",
+          body: "Nice one",
+          author: { _id: "them", username: "bob" },
+          likes: ["someone-else", "me"],
+        },
+        token: "likedToken",
+      });
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Like comment" }));
+
+      expect(toggleCommentLike).toHaveBeenCalledWith(myToken, "post123", "c1");
+      expect(await screen.findAllByRole("button", { name: "Unlike comment" })).toHaveLength(2);
+      expect(screen.getAllByText("2")).toHaveLength(2);
+      expect(localStorage.getItem("token")).toEqual("likedToken");
+    });
+
+    test("unlikes a comment", async () => {
+      toggleCommentLike.mockResolvedValue({
+        comment: {
+          _id: "c2",
+          body: "Already liked",
+          author: { _id: "them", username: "bob" },
+          likes: ["someone-else"],
+        },
+        token: myToken,
+      });
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Unlike comment" }));
+
+      expect(toggleCommentLike).toHaveBeenCalledWith(myToken, "post123", "c2");
+      expect(await screen.findAllByRole("button", { name: "Like comment" })).toHaveLength(2);
+    });
+
+    test("disables the like button while the request is in flight", async () => {
+      let resolveLike;
+      toggleCommentLike.mockReturnValue(
+        new Promise((resolve) => {
+          resolveLike = resolve;
+        }),
+      );
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      const button = await screen.findByRole("button", { name: "Like comment" });
+      await user.click(button);
+
+      expect(button.disabled).toBe(true);
+
+      resolveLike({
+        comment: { _id: "c1", body: "Nice one", likes: ["someone-else", "me"] },
+        token: myToken,
+      });
+      expect(
+        (await screen.findAllByRole("button", { name: "Unlike comment" }))[0].disabled,
+      ).toBe(false);
+    });
+
+    test("shows an error if liking fails and leaves the count unchanged", async () => {
+      toggleCommentLike.mockRejectedValue(new Error("Unable to like comment"));
+
+      render(<Comments postId="post123" />);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole("button", { name: "Like comment" }));
+
+      expect((await screen.findByRole("alert")).textContent).toEqual(
+        "Unable to like comment",
+      );
+      expect(screen.getByRole("button", { name: "Like comment" })).toBeTruthy();
+      expect(screen.getByText("1")).toBeTruthy();
     });
   });
 });

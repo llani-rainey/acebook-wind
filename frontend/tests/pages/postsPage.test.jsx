@@ -1,8 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { PostsPage } from "../../src/pages/Posts/PostsPage";
-import { getPosts, toggleLike } from "../../src/services/posts";
+import { getPosts, toggleLike, deletePost } from "../../src/services/posts";
 import { useNavigate, MemoryRouter } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { useAuth } from "../../src/context/AuthContext";
@@ -11,6 +11,7 @@ import { useAuth } from "../../src/context/AuthContext";
 vi.mock("../../src/services/posts", () => ({
 	getPosts: vi.fn(),
 	toggleLike: vi.fn(),
+	deletePost: vi.fn(),
 }));
 
 vi.mock("react-router", async (importOriginal) => {
@@ -68,6 +69,23 @@ describe("Posts Page", () => {
 			</MemoryRouter>
 			);
 		const navigateMock = useNavigate();
+		expect(navigateMock).toHaveBeenCalledWith("/login");
+	});
+
+	test("It logs out and navigates to login if fetching posts fails", async () => {
+		const logoutMock = vi.fn();
+		useAuth.mockReturnValue({
+			token: "expiredToken",
+			login: mockLogin,
+			logout: logoutMock,
+		});
+		getPosts.mockRejectedValue(new Error("Unable to fetch posts"));
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		render(<PostsPage />);
+		const navigateMock = useNavigate();
+
+		await waitFor(() => expect(logoutMock).toHaveBeenCalledTimes(1));
 		expect(navigateMock).toHaveBeenCalledWith("/login");
 	});
 
@@ -209,5 +227,74 @@ describe("Posts Page", () => {
 		).toBeTruthy();
 		expect(toggleLike).toHaveBeenCalledWith("testToken", "post123");
 		expect(mockLogin).toHaveBeenCalledWith("newerToken");
+	});
+
+	test("It increases the like count after a post is liked", async () => {
+		getPosts.mockResolvedValue({
+			posts: [{ _id: "post123", message: "Hello", likes: ["user-2"] }],
+			token: "newToken",
+		});
+		toggleLike.mockResolvedValue({
+			post: { _id: "post123", message: "Hello", likes: ["user-2", "user-1"] },
+			token: "newerToken",
+		});
+
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>
+			);
+
+		expect(await screen.findByText("1")).toBeTruthy();
+
+		await userEvent.click(screen.getByRole("button", { name: "Like post" }));
+
+		expect(await screen.findByText("2")).toBeTruthy();
+		expect(screen.queryByText("1")).toBeNull();
+	});
+
+	test("It removes the post after Delete is clicked and confirmed", async () => {
+		getPosts.mockResolvedValue({
+			posts: [
+				{ _id: "post123", message: "my post", author: { _id: "user-1", username: "me" } },
+			],
+			token: "newToken",
+		});
+		deletePost.mockResolvedValue({ message: "Post deleted", token: "newerToken" });
+		vi.spyOn(window, "confirm").mockReturnValue(true);
+
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>,
+		);
+
+		await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+		await waitFor(() => expect(screen.queryByText("my post")).toBeNull());
+		expect(deletePost).toHaveBeenCalledWith("testToken", "post123");
+		expect(mockLogin).toHaveBeenCalledWith("newerToken");
+	});
+
+	test("It keeps the post if Delete is cancelled", async () => {
+		deletePost.mockClear();
+		getPosts.mockResolvedValue({
+			posts: [
+				{ _id: "post123", message: "my post", author: { _id: "user-1", username: "me" } },
+			],
+			token: "newToken",
+		});
+		vi.spyOn(window, "confirm").mockReturnValue(false);
+
+		render(
+			<MemoryRouter>
+				<PostsPage />
+			</MemoryRouter>,
+		);
+
+		await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+
+		expect(screen.getByText("my post")).toBeTruthy();
+		expect(deletePost).not.toHaveBeenCalled();
 	});
 });
