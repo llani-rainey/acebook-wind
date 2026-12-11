@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { getFriends } from "../../services/friends";
 import { FriendCard } from "../../components/FriendCard";
 import { useAuth } from "../../context/AuthContext";
+import { UserSearch } from "../../components/UserSearch";
 import "./FriendsPage.css";
 
 export function FriendsPage() {
@@ -52,6 +53,8 @@ export function FriendsPage() {
   return (
     <section className="friends-page">
       <h2 className="friends-title">Friends</h2>
+
+      <UserSearch />
 
       {isLoading && <p className="friends-status">Loading friends...</p>}
 
