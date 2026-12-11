@@ -103,20 +103,39 @@
 }
 
 /* Classic Facebook Section Boxes */
-.fb-box {
-  background-color: #ffffff;
-  border: 1px solid #d8dfea;
-  margin-bottom: 16px;
+.bio-text {
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #444;
 }
 
-.fb-box-header {
-  margin: 0;
-  padding: 6px 10px;
+.bio-character-count {
+  font-size: 11px;
+  color: #777;
+  text-align: right;
+  margin: 4px 0 8px;
+}
+
+.bio-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bio-actions button {
+  cursor: pointer;
+}
+
+.fb-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid #cad4e7;
+  font-family: inherit;
   font-size: 12px;
-  font-weight: bold;
-  color: #333333;
-  background-color: #eef4ed;
-  border-bottom: 1px solid #d8dfea;
 }
 
 .fb-box-body {
@@ -137,4 +156,21 @@
   font-size: 11px;
   color: #666666;
   margin: 0 0 6px 0;
+}
+
+/* Profile recent posts styling */
+.profile-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-posts .post-card {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d8dfea;
+}
+
+.profile-posts .post-card:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }

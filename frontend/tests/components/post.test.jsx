@@ -23,7 +23,7 @@ describe("Post", () => {
 		render(
 			<MemoryRouter>
 				<Post post={testPost} />
-			</MemoryRouter>,
+			</MemoryRouter>
 		);
 
 		const article = screen.getByRole("article");
@@ -43,7 +43,7 @@ describe("Post", () => {
 		render(
 			<MemoryRouter>
 				<Post post={testPost} />
-			</MemoryRouter>,
+			</MemoryRouter>
 		);
 
 		expect(screen.getByText("sarah")).not.toBeNull();
@@ -59,7 +59,7 @@ describe("Post", () => {
 		render(
 			<MemoryRouter>
 				<Post post={testPost} />
-			</MemoryRouter>,
+			</MemoryRouter>
 		);
 
 		expect(screen.getByText("Unknown User")).not.toBeNull();
@@ -75,7 +75,7 @@ describe("Post", () => {
 		render(
 			<MemoryRouter>
 				<Post post={post} onLike={onLike} />
-			</MemoryRouter>,
+			</MemoryRouter>
 		);
 
 		await userEvent.click(screen.getByRole("button", { name: "Like post" }));
@@ -90,7 +90,7 @@ describe("Post", () => {
 			render(
 				<MemoryRouter>
 					<Post post={post} />
-				</MemoryRouter>,
+				</MemoryRouter>
 			);
 
 			expect(screen.queryByText("0")).not.toBeInTheDocument();
@@ -102,7 +102,7 @@ describe("Post", () => {
 			render(
 				<MemoryRouter>
 					<Post post={post} />
-				</MemoryRouter>,
+				</MemoryRouter>
 			);
 
 			expect(screen.getByText("3")).toHaveClass("like-counter");
@@ -114,7 +114,7 @@ describe("Post", () => {
 			render(
 				<MemoryRouter>
 					<Post post={post} />
-				</MemoryRouter>,
+				</MemoryRouter>
 			);
 
 			expect(screen.queryByText(/^\d+$/)).not.toBeInTheDocument();
@@ -134,7 +134,7 @@ describe("Post", () => {
 		render(
 			<MemoryRouter>
 				<Post post={{ _id: "123", message: "test message" }} />
-			</MemoryRouter>,
+			</MemoryRouter>
 		);
 
 		expect(await screen.findByText("a comment")).toBeTruthy();
@@ -158,7 +158,7 @@ describe("Post", () => {
 		render(
 			<MemoryRouter>
 				<Post post={testPost} now={now} />
-			</MemoryRouter>,
+			</MemoryRouter>
 		);
 
 		const timestamp = screen.getByText("5 minutes ago");
@@ -167,7 +167,7 @@ describe("Post", () => {
 		expect(timestamp.tagName).toBe("TIME");
 		expect(timestamp.getAttribute("datetime")).toBe(createdAt);
 		expect(timestamp.getAttribute("title")).toBe(
-			new Date(createdAt).toLocaleString(),
+			new Date(createdAt).toLocaleString()
 		);
 	});
 
@@ -182,7 +182,7 @@ describe("Post", () => {
 			render(
 				<MemoryRouter>
 					<Post post={post} />
-				</MemoryRouter>,
+				</MemoryRouter>
 			);
 
 			expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
@@ -198,11 +198,11 @@ describe("Post", () => {
 			render(
 				<MemoryRouter>
 					<Post post={post} />
-				</MemoryRouter>,
+				</MemoryRouter>
 			);
 
 			expect(
-				screen.queryByRole("button", { name: "Delete" }),
+				screen.queryByRole("button", { name: "Delete" })
 			).not.toBeInTheDocument();
 		});
 
@@ -217,12 +217,41 @@ describe("Post", () => {
 			render(
 				<MemoryRouter>
 					<Post post={post} onDelete={onDelete} />
-				</MemoryRouter>,
+				</MemoryRouter>
 			);
 
 			await userEvent.click(screen.getByRole("button", { name: "Delete" }));
 
 			expect(onDelete).toHaveBeenCalledWith("post123");
 		});
+	});
+
+	test("links the author's username and profile picture to their profile", () => {
+		const testPost = {
+			_id: "post-123",
+			message: "A post from Sarah",
+			author: {
+				_id: "user-456",
+				username: "sarah",
+				profileImage: "/images/sarah.png",
+			},
+		};
+
+		render(
+			<MemoryRouter>
+				<Post post={testPost} />
+			</MemoryRouter>
+		);
+
+		const usernameLink = screen.getByText("sarah", {
+			selector: "a",
+		});
+
+		const avatar = screen.getByAltText("sarah");
+		const avatarLink = avatar.closest("a");
+
+		expect(usernameLink.getAttribute("href")).toBe("/profile/user-456");
+
+		expect(avatarLink.getAttribute("href")).toBe("/profile/user-456");
 	});
 });

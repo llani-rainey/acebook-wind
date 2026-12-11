@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import "./ProfilePage.css";
+import Post from "../../components/Post";
 import { useParams } from "react-router";
 import { useAuth } from "../../context/AuthContext";
 import { FriendButton } from "../../components/FriendButton";
@@ -15,6 +16,12 @@ export const ProfilePage = () => {
     const [isFriend, setIsFriend] = useState(false);
     const { userId: profileId } = useParams();
     const { token, userId: currentUserId } = useAuth();
+    const [isEditingBio, setIsEditingBio] = useState(false);
+    const [bioDraft, setBioDraft] = useState("");
+    const [bioStatus, setBioStatus] = useState("");
+    const [recentPosts, setRecentPosts] = useState([]);
+    const [postsLoading, setPostsLoading] = useState(true);
+    const [postsError, setPostsError] = useState("");
 
     const isOwnProfile =
       !profileId || profileId === currentUserId;
@@ -48,6 +55,47 @@ export const ProfilePage = () => {
         .catch((err) => console.error(err));
 
     }, [token, endpoint]);
+
+    useEffect(() => {
+      if (!token || !currentUserId) return;
+
+      const viewedUserId = profileId || currentUserId;
+
+      const fetchUserPosts = async () => {
+        setPostsLoading(true);
+        setPostsError("");
+        setRecentPosts([]);
+
+        try {
+          const res = await fetch(
+            `${BACKEND_URL}/posts/user/${viewedUserId}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            throw new Error(data.message || "Unable to retrieve posts");
+          }
+
+          if (!Array.isArray(data.posts)) {
+              throw new Error("Unexpected response when retrieving posts");
+          }
+          setRecentPosts(data.posts);
+        } catch (err) {
+          console.error("Error fetching profile posts:", err);
+          setPostsError(err.message);
+        } finally {
+          setPostsLoading(false);
+        }
+      };
+
+      fetchUserPosts();
+    }, [token, profileId, currentUserId]);
 
     const handleFileChange = (e) => {
         const file = e.target.files[0];
@@ -83,12 +131,84 @@ export const ProfilePage = () => {
     };
 
     if (!user) return <p>Loading profile...</p>;
-
+    
     const currentAvatar = previewUrl
         ? previewUrl
         : user.profileImage?.startsWith("/uploads")
         ? `${BACKEND_URL}${user.profileImage}`
         : user.profileImage || DEFAULT_AVATAR;
+    
+    const handleEditBio = () => {
+      setBioDraft(user.bio || "");
+      setBioStatus("");
+      setIsEditingBio(true);
+    };
+
+    const handleCancelBio = () => {
+      setBioDraft(user.bio || "");
+      setBioStatus("");
+      setIsEditingBio(false);
+    };
+
+    const handleSaveBio = async (e) => {
+      e.preventDefault();
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/users/me/bio`, {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ bio: bioDraft }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || "Failed to update bio");
+        }
+
+        
+        setUser((prevUser) => ({ ...prevUser, ...data.user }));
+
+        setBioDraft(data.user.bio || "");
+        setIsEditingBio(false);
+        setBioStatus("Bio updated successfully!");
+      } catch (err) {
+        setBioStatus(err.message);
+      }
+    };
+
+    const handleProfileLike = async (postId) => {
+      try {
+        const res = await fetch(
+          `${BACKEND_URL}/posts/${postId}/like`,
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || "Unable to like post");
+        }
+
+        setRecentPosts((currentPosts) =>
+          currentPosts.map((post) =>
+            post._id === postId
+              ? { ...post, likes: data.post.likes }
+              : post
+          )
+        );
+      } catch (err) {
+        console.error("Unable to like profile post:", err);
+      }
+    };
 
     return (
     <div className="profile-layout">
@@ -123,10 +243,64 @@ export const ProfilePage = () => {
 
         <section className="fb-box">
           <h3 className="fb-box-header">Information</h3>
+
           <div className="fb-box-body">
-            <p className="placeholder-text">Member since 2026</p>
-            <p className="placeholder-text">Bio & details coming soon...</p>
+            <h4>Bio</h4>
+
+            {isEditingBio ? (
+              <form onSubmit={handleSaveBio}>
+                <textarea
+                  value={bioDraft}
+                  onChange={(e) => setBioDraft(e.target.value)}
+                  maxLength={300}
+                  placeholder="Tell people a little about yourself..."
+                  rows={4}
+                />
+
+                <p className="bio-character-count">
+                  {bioDraft.length}/300 characters
+                </p>
+
+                <div className="bio-actions">
+                  <button type="submit" className="fb-btn-primary">
+                    Save Bio
+                  </button>
+
+                  <button type="button" onClick={handleCancelBio}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <p className="bio-text">
+                  {user.bio || "No bio added yet."}
+                </p>
+
+                {isOwnProfile && (
+                  <button
+                    type="button"
+                    onClick={handleEditBio}
+                    className="fb-btn-primary"
+                  >
+                    Edit Bio
+                  </button>
+                )}
+              </>
+            )}
+
+            {bioStatus && (
+              <p className="upload-status">{bioStatus}</p>
+            )}
           </div>
+
+          <h3 className="fb-box-header">Interests</h3>
+            <div className="fb-box-body">
+            <p className="bio-text">
+               {user.interests || "No interests added yet."}
+            </p>
+          </div>
+
         </section>
       </aside>
 
@@ -146,47 +320,46 @@ export const ProfilePage = () => {
           )}
         </header>
 
-        {/* Future: User's Own Posts */}
+        {/* User's Own Posts */}
         <section className="fb-box">
-          <h3 className="fb-box-header">My Wall</h3>
+          <h3 className="fb-box-header">
+            {isOwnProfile ? "My Wall" : `${user.username}'s Wall`}
+          </h3>
+
           <div className="fb-box-body">
-            <div className="empty-state-box">
-              Your posts will appear here.
-            </div>
+            {postsLoading ? (
+              <p>Loading posts...</p>
+            ) : postsError ? (
+              <p className="upload-status">{postsError}</p>
+            ) : recentPosts.length === 0 ? (
+              <div className="empty-state-box">
+                No posts yet.
+              </div>
+            ) : (
+              <div className="profile-posts">
+                {recentPosts.map((post) => (
+                  <Post
+                    key={post._id}
+                    post={post}
+                    onLike={handleProfileLike}
+                    now={Date.now()}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Future: Most Recent Post by Friends */}
+        {/* Future: Comments/Likes reactions?? */}
         <section className="fb-box">
-          <h3 className="fb-box-header">Recent Friend Activity</h3>
+          <h3 className="fb-box-header">Recent Reactions??</h3>
           <div className="fb-box-body">
             <div className="empty-state-box">
-              Latest updates from your friends will show up here.
+              Perhaps some recent comments on your posts, or likes, here?
             </div>
           </div>
         </section>
       </main>
-
-      {/* RIGHT COLUMN: News & Recommended Friends */}
-      <aside className="profile-right-col">
-        <section className="fb-box">
-          <h3 className="fb-box-header">News & Highlights</h3>
-          <div className="fb-box-body">
-            <div className="empty-state-box">
-              Trending news items coming soon...
-            </div>
-          </div>
-        </section>
-
-        <section className="fb-box">
-          <h3 className="fb-box-header">People You May Know</h3>
-          <div className="fb-box-body">
-            <div className="empty-state-box">
-              Friend recommendations will appear here.
-            </div>
-          </div>
-        </section>
-      </aside>
     </div>
   );
 };

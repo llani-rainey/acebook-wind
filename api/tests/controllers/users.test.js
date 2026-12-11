@@ -221,12 +221,12 @@ describe("/users", () => {
       expect(response.body.isFriend).toBe(true);
     });
 
-    test("returns 404 when the id is malformed", async () => {
+    test("returns 400 when the id is malformed", async () => {
       const response = await request(app)
         .get("/users/not-an-id")
         .set("Authorization", `Bearer ${viewerToken}`);
 
-      expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(400);
     });
 
     test("returns 404 when the id is valid but no such user exists", async () => {
@@ -430,6 +430,99 @@ describe("/users", () => {
 
     test("returns 401 when no token is provided", async () => {
       const response = await request(app).patch("/users/me/profile-image");
+
+      expect(response.statusCode).toBe(401);
+    });
+  });
+
+  describe("GET /users/:id", () => {
+    let profileUser;
+    let profileToken;
+
+    beforeEach(async () => {
+      profileUser = await User.create({
+        email: "publicprofile@email.com",
+        password: "hashedpassword123",
+        username: "publicprofile",
+        bio: "Hello, this is my bio",
+        interests: "Chess, reading and coding",
+      });
+
+      profileToken = generateToken(profileUser._id);
+    });
+
+    test("returns the selected user's public profile information", async () => {
+      const response = await request(app)
+        .get(`/users/${profileUser._id}`)
+        .set("Authorization", `Bearer ${profileToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.user.username).toBe("publicprofile");
+      expect(response.body.user.bio).toBe("Hello, this is my bio");
+      expect(response.body.user.interests).toBe("Chess, reading and coding");
+      expect(response.body.user.password).toBeUndefined();
+      expect(response.body.user.email).toBeUndefined();
+    });
+
+    test("returns 400 for an invalid user ID", async () => {
+      const response = await request(app)
+        .get("/users/not-a-valid-id")
+        .set("Authorization", `Bearer ${profileToken}`);
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    test("returns 404 when the user does not exist", async () => {
+      const missingId = new (require("mongoose").Types.ObjectId)();
+
+      const response = await request(app)
+        .get(`/users/${missingId}`)
+        .set("Authorization", `Bearer ${profileToken}`);
+
+      expect(response.statusCode).toBe(404);
+    });
+  });
+
+  describe("PATCH /users/me/bio", () => {
+    let bioUser;
+    let bioToken;
+
+    beforeEach(async () => {
+      bioUser = await User.create({
+        email: "biouser@email.com",
+        password: "hashedpassword123",
+        username: "biouser",
+      });
+
+      bioToken = generateToken(bioUser._id);
+    });
+
+    test("updates the logged-in user's bio", async () => {
+      const response = await request(app)
+        .patch("/users/me/bio")
+        .set("Authorization", `Bearer ${bioToken}`)
+        .send({ bio: "  My updated bio  " });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.user.bio).toBe("My updated bio");
+
+      const updatedUser = await User.findById(bioUser._id);
+      expect(updatedUser.bio).toBe("My updated bio");
+    });
+
+    test("returns 400 when the bio is not a string", async () => {
+      const response = await request(app)
+        .patch("/users/me/bio")
+        .set("Authorization", `Bearer ${bioToken}`)
+        .send({ bio: 123 });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    test("returns 401 without an authentication token", async () => {
+      const response = await request(app)
+        .patch("/users/me/bio")
+        .send({ bio: "An unauthorised update" });
 
       expect(response.statusCode).toBe(401);
     });

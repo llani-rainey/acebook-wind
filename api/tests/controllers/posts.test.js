@@ -644,4 +644,71 @@ describe("/posts", () => {
       expect(res.body.post.author._id).toBe(userId.toString());
     });
   });
+  
+  
+	describe("GET /posts/user/:userId", () => {
+		test("returns only the three newest posts belonging to the requested user", async () => {
+		const otherUser = await User.create({
+			email: "otheruser@email.com",
+			password: "12345678",
+			username: "otheruser",
+		});
+
+		const dates = [
+			new Date("2026-12-01T10:00:00Z"),
+			new Date("2026-12-02T10:00:00Z"),
+			new Date("2026-12-03T10:00:00Z"),
+			new Date("2026-12-04T10:00:00Z"),
+		];
+
+		await Post.create([
+			{ message: "Oldest post", author: userId, createdAt: dates[0] },
+			{ message: "Second post", author: userId, createdAt: dates[1] },
+			{ message: "Third post", author: userId, createdAt: dates[2] },
+			{ message: "Newest post", author: userId, createdAt: dates[3] },
+			{ message: "Other user's post", author: otherUser._id },
+		]);
+
+		const response = await request(app)
+			.get(`/posts/user/${userId}`)
+			.set("Authorization", `Bearer ${token}`);
+
+		expect(response.status).toBe(200);
+
+		const messages = response.body.posts.map(post => post.message);
+
+		expect(messages).toEqual([
+			"Newest post",
+			"Third post",
+			"Second post",
+		]);
+
+		expect(response.body.posts).toHaveLength(3);
+		expect(response.body.posts[0].author.username).toBe("posttest");
+		});
+
+		test("returns an empty array when the user has no posts", async () => {
+		const response = await request(app)
+			.get(`/posts/user/${userId}`)
+			.set("Authorization", `Bearer ${token}`);
+
+		expect(response.status).toBe(200);
+		expect(response.body.posts).toEqual([]);
+		});
+
+		test("returns 400 for an invalid user ID", async () => {
+		const response = await request(app)
+			.get("/posts/user/not-a-valid-id")
+			.set("Authorization", `Bearer ${token}`);
+
+		expect(response.status).toBe(400);
+		});
+
+		test("returns 401 without an authentication token", async () => {
+		const response = await request(app)
+			.get(`/posts/user/${userId}`);
+
+		expect(response.status).toBe(401);
+		});
+	});
 });
