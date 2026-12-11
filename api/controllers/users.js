@@ -60,7 +60,7 @@ const getMe = async (req, res) => {
 const getUser = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(400).json({ message: "User not found" });
     }
 
     const user = await User.findById(req.params.id).select("username profileImage bio interests friends");
@@ -125,12 +125,87 @@ const updateProfileImage = async (req, res) => {
   }
 };
 
+const getById = async (req, res) => {
+  const { id } = req.params;
+
+  // Validate the supplied MongoDB ObjectId
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({
+      message: "Invalid user ID",
+    });
+  }
+
+  try {
+    // Only retrieve fields intended to be publicly visible
+    const user = await User.findById(id)
+      .select("username profileImage bio interests");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({ user });
+
+  } catch (err) {
+    console.error("Error retrieving user profile:", err);
+
+    return res.status(500).json({
+      message: "Error retrieving profile",
+    });
+  }
+};
+
+const updateBio = async (req, res) => {
+  const { bio } = req.body;
+
+  if (typeof bio !== "string") {
+    return res.status(400).json({
+      message: "Bio must be a string",
+    });
+  }
+
+  try {
+    const user = await User.findById(req.user_id).select("bio");
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    user.bio = bio.trim();
+    await user.save();
+
+    return res.status(200).json({
+      message: "Bio updated successfully",
+      user,
+    });
+  } catch (err) {
+    if (err.name === "ValidationError") {
+      return res.status(400).json({
+        message: err.message,
+      });
+    }
+
+    console.error("Error updating bio:", err);
+
+    return res.status(500).json({
+      message: "Failed to update bio",
+    });
+  }
+};
+
+
 const UsersController = {
   create: create,
   getMe: getMe,
   getUser: getUser,
   searchUsers: searchUsers,
   updateProfileImage: updateProfileImage,
+  getById: getById,
+  updateBio: updateBio,
 };
 
 module.exports = UsersController;
