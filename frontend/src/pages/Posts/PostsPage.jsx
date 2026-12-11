@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router"
-import { getPosts, toggleLike } from "../../services/posts";
+import { getPosts, toggleLike, deletePost } from "../../services/posts";
 import { useAuth } from "../../context/AuthContext";
 import "./PostsPage.css"
 
@@ -76,6 +76,22 @@ export function PostsPage() {
     }
   }
 
+  async function handleDelete(postId) {
+    if (!window.confirm("Delete this post? This can't be undone.")) return;
+
+    try {
+      const data = await deletePost(token, postId);
+
+      setPosts((currentPosts) =>
+        currentPosts.filter((post) => post._id !== postId),
+      );
+
+      login(data.token);
+    } catch (err) {
+      console.error("Unable to delete post:", err);
+    }
+  }
+
   return (
     <div className="posts-page">
       <h2 className="posts-heading">Posts</h2>
@@ -86,7 +102,13 @@ export function PostsPage() {
       </div>
       <div className="posts" role="feed">
         {sortedPosts.map((post) => (
-          <Post key={post._id} post={post} onLike={handleLike} now={now} />
+          <Post
+            key={post._id}
+            post={post}
+            onLike={handleLike}
+            onDelete={handleDelete}
+            now={now}
+          />
         ))}
       </div>
     </div>

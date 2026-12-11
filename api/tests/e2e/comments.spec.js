@@ -106,7 +106,9 @@ test.describe("E2E Comments", () => {
 			await dialog.accept();
 		});
 
-		const deleteButton = page.getByRole("button", { name: "Delete" });
+		const deleteButton = page
+			.getByRole("region", { name: "Comments" })
+			.getByRole("button", { name: "Delete" });
 		await deleteButton.click();
 
 		expect(dialogMessage).toBe("Delete this comment?");

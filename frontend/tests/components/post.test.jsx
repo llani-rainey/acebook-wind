@@ -170,4 +170,59 @@ describe("Post", () => {
 			new Date(createdAt).toLocaleString(),
 		);
 	});
+
+	describe("Post delete button", () => {
+		test("shows a Delete button on your own post", () => {
+			const post = {
+				_id: "post123",
+				message: "my post",
+				author: { _id: "user-1", username: "me" },
+			};
+
+			render(
+				<MemoryRouter>
+					<Post post={post} />
+				</MemoryRouter>,
+			);
+
+			expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+		});
+
+		test("does not show a Delete button on someone else's post", () => {
+			const post = {
+				_id: "post123",
+				message: "their post",
+				author: { _id: "user-2", username: "them" },
+			};
+
+			render(
+				<MemoryRouter>
+					<Post post={post} />
+				</MemoryRouter>,
+			);
+
+			expect(
+				screen.queryByRole("button", { name: "Delete" }),
+			).not.toBeInTheDocument();
+		});
+
+		test("calls onDelete with the post id when Delete is clicked", async () => {
+			const onDelete = vi.fn();
+			const post = {
+				_id: "post123",
+				message: "my post",
+				author: { _id: "user-1", username: "me" },
+			};
+
+			render(
+				<MemoryRouter>
+					<Post post={post} onDelete={onDelete} />
+				</MemoryRouter>,
+			);
+
+			await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+			expect(onDelete).toHaveBeenCalledWith("post123");
+		});
+	});
 });
