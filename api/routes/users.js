@@ -19,7 +19,7 @@ router.patch(
   UsersController.updateProfileImage
 );
 
-router.get("/:id", tokenChecker, UsersController.getById);
+// router.get("/:id", tokenChecker, UsersController.getById);
 
 router.patch("/me/bio", tokenChecker, UsersController.updateBio);
 
