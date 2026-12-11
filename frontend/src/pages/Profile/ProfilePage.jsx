@@ -169,7 +169,9 @@ export const ProfilePage = () => {
           throw new Error(data.message || "Failed to update bio");
         }
 
-        setUser(data.user);
+        
+        setUser((prevUser) => ({ ...prevUser, ...data.user }));
+
         setBioDraft(data.user.bio || "");
         setIsEditingBio(false);
         setBioStatus("Bio updated successfully!");
