@@ -8,9 +8,11 @@ import "./Post.css";
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 const DEFAULT_AVATAR = "/images/fanStock.jpg";
 
-function Post({ post, onLike, now }) {
+function Post({ post, onLike, onDelete, now }) { 
 	const { _id, message, imageUrl, author, createdAt } = post;
 	const { userId } = useAuth();
+
+	const isOwnPost = Boolean(userId) && author?._id === userId;
 
 	const timeAgo = formatTimeAgo(createdAt, now);
 
@@ -91,6 +93,19 @@ function Post({ post, onLike, now }) {
 					<button type="button" className="post-action-link">
 						Comment
 					</button>
+
+					{isOwnPost && (
+						<>
+							<span>·</span>
+							<button
+								type="button"
+								className="post-action-link post-action-delete"
+								onClick={() => onDelete?.(_id)}
+							>
+								Delete
+							</button>
+						</>
+					)}
 
 					{timeAgo && (
 						<>

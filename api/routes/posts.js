@@ -3,15 +3,19 @@ const router = express.Router();
 const PostsController = require("../controllers/posts");
 const CommentsController = require("../controllers/comments");
 const { upload, validateAndSaveImage } = require("../middleware/upload");
+const requireOwner = require("../middleware/requireOwner");
+const Post = require("../models/post");
 
 router.get("/", PostsController.getAllPosts);
 router.post(
-	"/",
-	upload.single("image"),
-	validateAndSaveImage,
-	PostsController.createPost,
+  "/",
+  upload.single("image"),
+  validateAndSaveImage,
+  PostsController.createPost,
 );
 router.patch("/:id/like", PostsController.toggleLike);
+router.delete("/:id", requireOwner(Post), PostsController.deletePost);
+router.patch("/:id", requireOwner(Post), PostsController.updatePost);
 
 router.get("/:id/comments", CommentsController.getComments);
 router.post("/:id/comments", CommentsController.createComment);
