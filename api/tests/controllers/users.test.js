@@ -221,12 +221,12 @@ describe("/users", () => {
       expect(response.body.isFriend).toBe(true);
     });
 
-    test("returns 404 when the id is malformed", async () => {
+    test("returns 400 when the id is malformed", async () => {
       const response = await request(app)
         .get("/users/not-an-id")
         .set("Authorization", `Bearer ${viewerToken}`);
 
-      expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(400);
     });
 
     test("returns 404 when the id is valid but no such user exists", async () => {
