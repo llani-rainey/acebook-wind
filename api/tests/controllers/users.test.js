@@ -254,6 +254,110 @@ describe("/users", () => {
     });
   });
 
+    // Tests for searching users
+  describe("GET /users/search", () => {
+    let searcher;
+    let searcherToken;
+
+    beforeEach(async () => {
+      searcher = await User.create({
+        email: "searcher@email.com",
+        password: "hashedpassword123",
+        username: "searcher",
+      });
+      await User.create({
+        email: "debbie@email.com",
+        password: "hashedpassword123",
+        username: "desk_debbie",
+      });
+      await User.create({
+        email: "terry@email.com",
+        password: "hashedpassword123",
+        username: "tower_terry",
+      });
+      searcherToken = generateToken(searcher._id);
+    });
+
+    test("returns users whose username contains the search text", async () => {
+      const response = await request(app)
+        .get("/users/search?q=deb")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      expect(response.statusCode).toBe(200);
+      const usernames = response.body.users.map((user) => user.username);
+      expect(usernames).toEqual(["desk_debbie"]);
+    });
+
+    test("is case-insensitive", async () => {
+      const response = await request(app)
+        .get("/users/search?q=DEB")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      const usernames = response.body.users.map((user) => user.username);
+      expect(usernames).toEqual(["desk_debbie"]);
+    });
+
+    test("does not include the logged-in user", async () => {
+      const response = await request(app)
+        .get("/users/search?q=searcher")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      expect(response.body.users).toEqual([]);
+    });
+
+    test("only returns public fields", async () => {
+      const response = await request(app)
+        .get("/users/search?q=deb")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      const user = response.body.users[0];
+      expect(user.username).toBe("desk_debbie");
+      expect(user._id).toBeDefined();
+      expect(user.email).toBeUndefined();
+      expect(user.password).toBeUndefined();
+    });
+
+    test("returns an empty list when nothing matches", async () => {
+      const response = await request(app)
+        .get("/users/search?q=nobody")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.users).toEqual([]);
+    });
+
+    test("returns an empty list for an empty search", async () => {
+      const response = await request(app)
+        .get("/users/search?q=")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.users).toEqual([]);
+    });
+
+    test("treats special characters as normal text", async () => {
+      const response = await request(app)
+        .get("/users/search?q=.*")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      expect(response.body.users).toEqual([]);
+    });
+
+    test("returns a new token", async () => {
+      const response = await request(app)
+        .get("/users/search?q=deb")
+        .set("Authorization", `Bearer ${searcherToken}`);
+
+      expect(response.body.token).toBeDefined();
+    });
+
+    test("returns 401 when no token is provided", async () => {
+      const response = await request(app).get("/users/search?q=deb");
+
+      expect(response.statusCode).toBe(401);
+    });
+  });
+
   // Tests for profile pictures
   describe("PATCH /users/me/profile-image", () => {
     test("uploads a valid image, saves to /uploads, and updates profileImage", async () => {

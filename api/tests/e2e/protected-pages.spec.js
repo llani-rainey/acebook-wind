@@ -8,7 +8,7 @@ test.describe("E2E Protected pages", () => {
 		await expect(page).toHaveURL(/\/login$/);
 	});
 
-    test("redirects a logged-out visitor from /news to login", async ({
+	test("redirects a logged-out visitor from /news to login", async ({
 		page,
 	}) => {
 		await page.goto("/news");

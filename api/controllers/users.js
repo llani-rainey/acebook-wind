@@ -1,6 +1,7 @@
 const User = require("../models/user");
 const mongoose = require("mongoose");
 const argon2 = require("argon2");
+const { generateToken } = require("../lib/token");
 
 async function create(req, res) {
   const email = req.body.email;
@@ -78,6 +79,33 @@ const getUser = async (req, res) => {
   }
 };
 
+// Finds users whose username contains the search text, for the Friends page search.
+const searchUsers = async (req, res) => {
+  const query = (req.query.q || "").trim();
+  const token = generateToken(req.user_id);
+
+  if (!query) {
+    return res.status(200).json({ users: [], token });
+  }
+
+  // Escape special characters so "." or "*" are searched as normal text
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  try {
+    const users = await User.find({
+      username: { $regex: escapedQuery, $options: "i" },
+      _id: { $ne: req.user_id },
+    })
+      .select("username profileImage")
+      .sort({ username: 1 })
+      .limit(20);
+
+    res.status(200).json({ users, token });
+  } catch (err) {
+    res.status(500).json({ message: "Something went wrong, please try again" });
+  }
+};
+
 const updateProfileImage = async (req, res) => {
   try {
     if (!req.file) {
@@ -101,6 +129,7 @@ const UsersController = {
   create: create,
   getMe: getMe,
   getUser: getUser,
+  searchUsers: searchUsers,
   updateProfileImage: updateProfileImage,
 };
 
