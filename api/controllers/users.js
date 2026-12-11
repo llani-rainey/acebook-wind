@@ -60,7 +60,7 @@ const getMe = async (req, res) => {
 const getUser = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(400).json({ message: "User not found" });
     }
 
     const user = await User.findById(req.params.id).select("username profileImage bio interests friends");
