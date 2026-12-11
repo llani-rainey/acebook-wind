@@ -167,7 +167,7 @@ const updateBio = async (req, res) => {
   }
 
   try {
-    const user = await User.findById(req.user_id);
+    const user = await User.findById(req.user_id).select("-password");
 
     if (!user) {
       return res.status(404).json({
