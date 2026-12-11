@@ -23,7 +23,14 @@ async function signup(page, user = DEFAULT_USER) {
 async function login(page, user = DEFAULT_USER) {
 	await page.getByLabel("Email or username:").fill(user.username);
 	await page.getByLabel("Password:", { exact: true }).fill(user.password);
+
+	// Start listening before clicking, so we can't miss the response
+	const postsLoaded = page.waitForResponse(
+		(res) => res.url().endsWith("/posts") && res.request().method() === "GET",
+	);
+
 	await page.getByRole("button", { name: "Log In", exact: true }).click();
+	await postsLoaded;
 
 	await expect(page).toHaveURL(/\/posts$/);
 }
