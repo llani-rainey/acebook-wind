@@ -82,6 +82,9 @@ export const ProfilePage = () => {
             throw new Error(data.message || "Unable to retrieve posts");
           }
 
+          if (!Array.isArray(data.posts)) {
+              throw new Error("Unexpected response when retrieving posts");
+          }
           setRecentPosts(data.posts);
         } catch (err) {
           console.error("Error fetching profile posts:", err);
